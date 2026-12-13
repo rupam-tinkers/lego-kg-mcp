@@ -41,7 +41,50 @@ uv run fastmcp call server.py query_kg_sparql \
   sparql_query='SELECT ?g ?t WHERE { ?g lr:hasToothCount ?t }'
 ```
 
-Client registration (e.g. Claude Code or Claude Desktop) comes in Step 2.3.
+## Register with Claude Code
+
+### Standalone (this repo cloned on its own)
+
+From the root of this repo, with the [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed and a `lego-robotics-kg` checkout somewhere on disk:
+
+```bash
+uv sync
+uv run fastmcp install claude-code server.py \
+  --name lego-kg-mcp \
+  --project "$PWD" \
+  --env LEGO_KG_DIR=/absolute/path/to/lego-robotics-kg
+```
+
+This runs `claude mcp add lego-kg-mcp -e LEGO_KG_DIR=… -- uv run --with fastmcp --project <this repo> fastmcp run <this repo>/server.py` in Claude Code's default (local) scope, i.e. for the directory you run it from. Use absolute paths: Claude Code launches the server from its own working directory, and `--project` / `LEGO_KG_DIR` are stored exactly as given. `fastmcp install` looks for the `claude` executable on `PATH`, in `~/.claude/local/claude`, or in `/usr/local/bin/claude`; a shell alias is not enough.
+
+To register it for every project instead, call `claude mcp add` directly with `-s user`:
+
+```bash
+claude mcp add lego-kg-mcp -s user -e LEGO_KG_DIR=/absolute/path/to/lego-robotics-kg -- \
+  uv run --project "$PWD" fastmcp run "$PWD/server.py"
+```
+
+Check it with `claude mcp list` (should show `✔ Connected`) or `claude mcp get lego-kg-mcp`.
+
+### Multi-repo workspace (shared `.mcp.json`)
+
+When this repo sits next to `lego-robotics-kg` in a parent workspace directory, the server can instead be declared once in `<workspace>/.mcp.json` (project scope):
+
+```json
+{
+  "mcpServers": {
+    "lego-kg-mcp": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--project", "/abs/workspace/lego-kg-mcp",
+               "fastmcp", "run", "/abs/workspace/lego-kg-mcp/server.py"],
+      "env": { "LEGO_KG_DIR": "/abs/workspace/lego-robotics-kg" }
+    }
+  }
+}
+```
+
+Project-scoped servers need a one-time approval: accept the prompt (or use `/mcp`) when Claude Code starts in that directory, or list the server in `<workspace>/.claude/settings.local.json` as `"enabledMcpjsonServers": ["lego-kg-mcp"]`, which takes effect once the folder itself is trusted. Sessions started inside a child repo find the parent `.mcp.json` but need their own approval.
 
 ## Example design
 
