@@ -1,0 +1,1749 @@
+{
+  "total_unique_parts": 94,
+  "category": null,
+  "parts": [
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32009",
+      "label": "Technic Beam 1 x 11.5 Double Bent Thick",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32009",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 11.5
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32348",
+      "label": "Technic Beam 1 x 7 Bent (4 - 4) Thick",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32348",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 7
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32271",
+      "label": "Technic Beam 1 x 9 Bent (7 - 3) Thick",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32271",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 9
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32140",
+      "label": "Technic Beam 2 x 4 L-Shape Thick",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32140",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 4
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60484",
+      "label": "Technic Beam 3 x 3 T-Shape Thick",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "60484",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32526",
+      "label": "Technic Beam 3 x 5 L-Shape Thick",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32526",
+      "in_kit_quantity": 5,
+      "used_quantity": 4,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 5
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39370",
+      "label": "Technic Beam 3 x 5 with Ball And Castor Joint",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "39370",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 5
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39793",
+      "label": "Technic Connector Beam 3 x 3",
+      "type": "lr:AngularBeam",
+      "categories": [
+        "AngularBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "39793",
+      "in_kit_quantity": 14,
+      "used_quantity": 0,
+      "remaining_quantity": 14,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_23948",
+      "label": "Technic Axle 11",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "23948",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 11
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32062",
+      "label": "Technic Axle 2 Notched",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32062",
+      "in_kit_quantity": 12,
+      "used_quantity": 0,
+      "remaining_quantity": 12,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 2
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_4519",
+      "label": "Technic Axle 3",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "4519",
+      "in_kit_quantity": 10,
+      "used_quantity": 0,
+      "remaining_quantity": 10,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3705",
+      "label": "Technic Axle 4",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "3705",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 4
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32073",
+      "label": "Technic Axle 5",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32073",
+      "in_kit_quantity": 6,
+      "used_quantity": 4,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 5
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_44294",
+      "label": "Technic Axle 7",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "44294",
+      "in_kit_quantity": 6,
+      "used_quantity": 2,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 7
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3707",
+      "label": "Technic Axle 8",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "3707",
+      "in_kit_quantity": 6,
+      "used_quantity": 0,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 8
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60485",
+      "label": "Technic Axle 9",
+      "type": "lr:Axle",
+      "categories": [
+        "Axle",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "60485",
+      "in_kit_quantity": 6,
+      "used_quantity": 0,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": 9
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_18651",
+      "label": "Technic Axle Pin 3L with Friction Ridges Lengthwise and 2L Axle",
+      "type": "lr:AxlePin",
+      "categories": [
+        "AxlePin",
+        "Pin",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "18651",
+      "in_kit_quantity": 15,
+      "used_quantity": 0,
+      "remaining_quantity": 15,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3749",
+      "label": "Technic Axle Pin without Friction Ridges Lengthwise",
+      "type": "lr:AxlePin",
+      "categories": [
+        "AxlePin",
+        "Pin",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "3749",
+      "in_kit_quantity": 30,
+      "used_quantity": 0,
+      "remaining_quantity": 30,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_66906",
+      "label": "Technic Pin with Friction Ridges Lengthwise and Towball - Round Pin Hole",
+      "type": "lr:BallJoint",
+      "categories": [
+        "BallJoint",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "66906",
+      "in_kit_quantity": 6,
+      "used_quantity": 0,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [
+        "Ball",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32270",
+      "label": "Technic Gear 12 Tooth Double Bevel",
+      "type": "lr:BevelGear",
+      "categories": [
+        "BevelGear",
+        "Gear",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "32270",
+      "in_kit_quantity": 3,
+      "used_quantity": 2,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": 12,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_18575",
+      "label": "Technic Gear 20 Tooth Double Bevel with Axle Hole Type 1 [+ Opening]",
+      "type": "lr:BevelGear",
+      "categories": [
+        "BevelGear",
+        "Gear",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "18575",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": 20,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_46372",
+      "label": "Technic Gear 28 Tooth Double Bevel",
+      "type": "lr:BevelGear",
+      "categories": [
+        "BevelGear",
+        "Gear",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "46372",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": 28,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32498",
+      "label": "Technic Gear 36 Tooth Double Bevel",
+      "type": "lr:BevelGear",
+      "categories": [
+        "BevelGear",
+        "Gear",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "32498",
+      "in_kit_quantity": 3,
+      "used_quantity": 2,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": 36,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39881",
+      "label": "Cable, USB, SPIKE / Mindstorms Robot Inventor",
+      "type": "lr:CableAndClip",
+      "categories": [
+        "CableAndClip",
+        "Part"
+      ],
+      "ldraw_id": "39881",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_49283",
+      "label": "Wire Clip with Axle Hole",
+      "type": "lr:CableAndClip",
+      "categories": [
+        "CableAndClip",
+        "Part"
+      ],
+      "ldraw_id": "49283",
+      "in_kit_quantity": 17,
+      "used_quantity": 0,
+      "remaining_quantity": 17,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_37308",
+      "label": "Sensor, Color, SPIKE",
+      "type": "lr:ColorSensor",
+      "categories": [
+        "ColorSensor",
+        "Sensor",
+        "Part"
+      ],
+      "ldraw_id": "37308c01",
+      "in_kit_quantity": 1,
+      "used_quantity": 1,
+      "remaining_quantity": 0,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_45601",
+      "label": "Hub, Programmable, SPIKE 6-Port",
+      "type": "lr:ControllerHub",
+      "categories": [
+        "ControllerHub",
+        "Part"
+      ],
+      "ldraw_id": "45601",
+      "in_kit_quantity": 1,
+      "used_quantity": 1,
+      "remaining_quantity": 0,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_37316",
+      "label": "Sensor, Distance, SPIKE",
+      "type": "lr:DistanceSensor",
+      "categories": [
+        "DistanceSensor",
+        "Sensor",
+        "Part"
+      ],
+      "ldraw_id": "37316c01",
+      "in_kit_quantity": 1,
+      "used_quantity": 1,
+      "remaining_quantity": 0,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_37312",
+      "label": "Sensor, Force, SPIKE",
+      "type": "lr:ForceSensor",
+      "categories": [
+        "ForceSensor",
+        "Sensor",
+        "Part"
+      ],
+      "ldraw_id": "37312c01",
+      "in_kit_quantity": 1,
+      "used_quantity": 1,
+      "remaining_quantity": 0,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39369",
+      "label": "Technic Base Frame 11 x 19",
+      "type": "lr:Frame",
+      "categories": [
+        "Frame",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "39369",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 19
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_14720",
+      "label": "Technic Beam 3 x 5 Thick [90° Offset Centre Beam Holes]",
+      "type": "lr:Frame",
+      "categories": [
+        "Frame",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "14720",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 5
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39790",
+      "label": "Technic Beam Frame 11 x 15",
+      "type": "lr:Frame",
+      "categories": [
+        "Frame",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "39790",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 15
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_64179",
+      "label": "Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick",
+      "type": "lr:Frame",
+      "categories": [
+        "Frame",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "64179",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 7
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39794",
+      "label": "Technic Beam Frame 7 x 11",
+      "type": "lr:Frame",
+      "categories": [
+        "Frame",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "39794",
+      "in_kit_quantity": 2,
+      "used_quantity": 1,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 11
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32054",
+      "label": "Technic Pin Long with Friction Ridges Lengthwise and Stop Bush [3 Lateral Holes, Big Pin Hole]",
+      "type": "lr:FrictionPin",
+      "categories": [
+        "FrictionPin",
+        "Pin",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32054",
+      "in_kit_quantity": 10,
+      "used_quantity": 0,
+      "remaining_quantity": 10,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_6558",
+      "label": "Technic Pin Long with Friction Ridges Lengthwise, 2 Center Slots",
+      "type": "lr:FrictionPin",
+      "categories": [
+        "FrictionPin",
+        "Pin",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "6558",
+      "in_kit_quantity": 14,
+      "used_quantity": 12,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_61332",
+      "label": "Technic Pin with Friction Ridges Lengthwise with No Center Slots",
+      "type": "lr:FrictionPin",
+      "categories": [
+        "FrictionPin",
+        "Pin",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "61332",
+      "in_kit_quantity": 92,
+      "used_quantity": 22,
+      "remaining_quantity": 70,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_45590",
+      "label": "Technic Axle Connector Double Flexible [Rubber]",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "45590",
+      "in_kit_quantity": 6,
+      "used_quantity": 0,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_59443",
+      "label": "Technic Axle Connector Smooth [with x Hole + Orientation]",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "59443",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32013",
+      "label": "Technic Axle and Pin Connector Angled #1",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32013",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32034",
+      "label": "Technic Axle and Pin Connector Angled #2 - 180°",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32034",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32192",
+      "label": "Technic Axle and Pin Connector Angled #4 - 135°",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32192",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32014",
+      "label": "Technic Axle and Pin Connector Angled #6 - 90°",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32014",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32184",
+      "label": "Technic Axle and Pin Connector Perpendicular 3L with Centre Pin Hole",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "32184",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3713",
+      "label": "Technic Bush",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "3713",
+      "in_kit_quantity": 10,
+      "used_quantity": 8,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_55615",
+      "label": "Technic Pin Connector Hub Perpendicular 3 x 3 Bent with 4 Pins (Pin Ridges Across Part)",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "55615",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_48989",
+      "label": "Technic Pin Connector Hub Perpendicular 3L with 4 Pins",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "48989",
+      "in_kit_quantity": 12,
+      "used_quantity": 0,
+      "remaining_quantity": 12,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_87082",
+      "label": "Technic Pin Connector Hub with 2 Pins with Friction Ridges Lengthwise [Big Squared Pin Holes]",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "87082",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_62462",
+      "label": "Technic Pin Connector Round [Slotted]",
+      "type": "lr:JointConnector",
+      "categories": [
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "62462",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_54675",
+      "label": "Motor, Large Angular, SPIKE, White Housing, White Wire",
+      "type": "lr:LargeMotor",
+      "categories": [
+        "LargeMotor",
+        "Motor",
+        "Actuator",
+        "Part"
+      ],
+      "ldraw_id": "54675c01",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_54696",
+      "label": "Motor, Medium Servo SPIKE",
+      "type": "lr:MediumMotor",
+      "categories": [
+        "MediumMotor",
+        "Motor",
+        "Actuator",
+        "Part"
+      ],
+      "ldraw_id": "54696p01c01",
+      "in_kit_quantity": 2,
+      "used_quantity": 2,
+      "remaining_quantity": 0,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_15458",
+      "label": "Technic Panel 3 x 11 x 1",
+      "type": "lr:Panel",
+      "categories": [
+        "Panel",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "15458",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 11
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_11954",
+      "label": "Technic Panel Curved 11 x 3 with 10 Pin Holes Through Panel Surface",
+      "type": "lr:Panel",
+      "categories": [
+        "Panel",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "11954",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 11
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_52629",
+      "label": "Ball 19mm",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "52629",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_55422",
+      "label": "Battery Pack, Rechargeable, SPIKE, 7.3V",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "45610",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_24309",
+      "label": "Brick Curved 3 x 2 No Studs",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "24309",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_44126",
+      "label": "Brick Curved 6 x 2",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "44126",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_85984",
+      "label": "Brick Sloped 30° 1 x 2 x 2/3",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "85984",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_41750",
+      "label": "Brick Wedged, Curved 8 x 3 x 2 Open Left",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "41750",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_41749",
+      "label": "Brick Wedged, Curved 8 x 3 x 2 Open Right",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "41749",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_44375b",
+      "label": "Dish 6 x 6 Inverted (Radar) with Solid Studs",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "44375b",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_57539",
+      "label": "Flexible Ribbed Hose 8mm Ends 19L",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "57539",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 19
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_4282",
+      "label": "Plate 2 x 16",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "4282",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_57277",
+      "label": "Sticker Sheet for Set 45678-1",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "57277",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_902097",
+      "label": "Storage / Sorting Tray, SPIKE Prime, Upper Tray - 4 Cups [For New Style Storage Bins]",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "902097",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_54190",
+      "label": "Storage Bin Lid, Dacta [For New Style Trays]",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "54190",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_54187",
+      "label": "Storage Bin, Dacta, Medium [New Style]",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "54187",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_48267",
+      "label": "Technic Tooth 1 x 3 with Axle Hole [Hollow Underside]",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "48267",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_98138pr0062",
+      "label": "Tile Round 1 x 1 with Squinted Eye, Top Side Pupil Print",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "98138p0k",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_98138pr0076",
+      "label": "Tile Round 1 x 1 with White Circle Print",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "98138px6",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_14769pr0080",
+      "label": "Tile Round 2 x 2 with Black Spiral Print",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "14769p0e",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_15535",
+      "label": "Tile Special Round 2 x 2 with Hole",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "15535",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_41751",
+      "label": "Windscreen 8 x 6 x 2 Curved",
+      "type": "lr:Part",
+      "categories": [
+        "Part"
+      ],
+      "ldraw_id": "41751",
+      "in_kit_quantity": 1,
+      "used_quantity": 0,
+      "remaining_quantity": 1,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_64781",
+      "label": "Technic Gear Rack 1 x 13 with Axle and Pin Holes",
+      "type": "lr:Rack",
+      "categories": [
+        "Rack",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "64781",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 13
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32525",
+      "label": "Technic Beam 1 x 11 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32525",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 11
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_41239",
+      "label": "Technic Beam 1 x 13 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "41239",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 13
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32278",
+      "label": "Technic Beam 1 x 15 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32278",
+      "in_kit_quantity": 6,
+      "used_quantity": 2,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 15
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_60483",
+      "label": "Technic Beam 1 x 2 Thick with Pin Hole and Axle Hole",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "60483",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 2
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32523",
+      "label": "Technic Beam 1 x 3 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32523",
+      "in_kit_quantity": 8,
+      "used_quantity": 2,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 3
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32316",
+      "label": "Technic Beam 1 x 5 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32316",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 5
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32524",
+      "label": "Technic Beam 1 x 7 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "32524",
+      "in_kit_quantity": 7,
+      "used_quantity": 2,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 7
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_40490",
+      "label": "Technic Beam 1 x 9 Thick",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "40490",
+      "in_kit_quantity": 5,
+      "used_quantity": 0,
+      "remaining_quantity": 5,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 9
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32005a",
+      "label": "Technic Link 1 x 6 without Stoppers",
+      "type": "lr:StraightBeam",
+      "categories": [
+        "StraightBeam",
+        "Beam",
+        "KinematicLink",
+        "Part"
+      ],
+      "ldraw_id": "2739a",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": 6
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3941",
+      "label": "Brick Round 2 x 2 with Axle Hole",
+      "type": "lr:StudConnector",
+      "categories": [
+        "StudConnector",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "3941",
+      "in_kit_quantity": 6,
+      "used_quantity": 0,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Stud"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39789",
+      "label": "Brick Special 2 x 4 with 3 Axle Holes",
+      "type": "lr:StudConnector",
+      "categories": [
+        "StudConnector",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "39789",
+      "in_kit_quantity": 15,
+      "used_quantity": 0,
+      "remaining_quantity": 15,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Stud"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_4032a",
+      "label": "Plate Round 2 x 2 with Axle Hole Type 1 (+ Opening)",
+      "type": "lr:StudConnector",
+      "categories": [
+        "StudConnector",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "4032a",
+      "in_kit_quantity": 6,
+      "used_quantity": 0,
+      "remaining_quantity": 6,
+      "over_allocated": false,
+      "connector_families": [
+        "Axle",
+        "Stud"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_18674",
+      "label": "Plate Special Round 2 x 2 with Center Stud (Jumper Plate)",
+      "type": "lr:StudConnector",
+      "categories": [
+        "StudConnector",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "18674",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [
+        "Stud"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_3738",
+      "label": "Technic Plate 2 x 8 [7 Holes]",
+      "type": "lr:StudConnector",
+      "categories": [
+        "StudConnector",
+        "JointConnector",
+        "Part"
+      ],
+      "ldraw_id": "3738",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [
+        "Pin",
+        "Stud"
+      ],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_85546",
+      "label": "Technic Rubber Belt Large [33mm ID] [Round Cross Section]",
+      "type": "lr:Transmission",
+      "categories": [
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "85546",
+      "in_kit_quantity": 4,
+      "used_quantity": 0,
+      "remaining_quantity": 4,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_2815",
+      "label": "Technic Wedge Belt Wheel Tire",
+      "type": "lr:Transmission",
+      "categories": [
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "2815",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_61254",
+      "label": "Tyre Offset Tread with Center Band 23 x 7",
+      "type": "lr:Transmission",
+      "categories": [
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "61254",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_4185",
+      "label": "Technic Wedge Belt Wheel [aka Pulley]",
+      "type": "lr:WheelHub",
+      "categories": [
+        "WheelHub",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "4185b",
+      "in_kit_quantity": 2,
+      "used_quantity": 0,
+      "remaining_quantity": 2,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_56903",
+      "label": "Wheel 18 x 8 with Fake Bolts and Shallow Spokes and Axle Hole",
+      "type": "lr:WheelHub",
+      "categories": [
+        "WheelHub",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "56903",
+      "in_kit_quantity": 3,
+      "used_quantity": 0,
+      "remaining_quantity": 3,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    },
+    {
+      "uri": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_39367pat0001",
+      "label": "Wheel 57 x 14 with 4 Black Spokes with 2 Holes and Medium Azure Integral Tire",
+      "type": "lr:WheelHub",
+      "categories": [
+        "WheelHub",
+        "Transmission",
+        "Part"
+      ],
+      "ldraw_id": "39367p01",
+      "in_kit_quantity": 4,
+      "used_quantity": 4,
+      "remaining_quantity": 0,
+      "over_allocated": false,
+      "connector_families": [],
+      "tooth_count": null,
+      "length_studs": null
+    }
+  ],
+  "over_allocated_parts": [],
+  "unknown_parts": [],
+  "totals": {
+    "in_kit": 524,
+    "used": 73,
+    "remaining": 451
+  }
+}

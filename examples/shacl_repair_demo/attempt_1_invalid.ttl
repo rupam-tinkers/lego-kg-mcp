@@ -1,0 +1,73 @@
+@prefix lr:     <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .
+@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix bot:    <urn:design:climber-attempt-1#> .
+
+# ATTEMPT 1: a literal answer to the user request
+#   "Design a 4-motor climbing robot with 3 sensors, a 12T-to-24T gear train
+#    spaced 40 LDU apart, and single-pin motor mounts using SPIKE Prime 45678."
+# Deliberately not corrected against the kit. Expected result: rejected.
+
+bot:design a lr:RobotDesign ;
+    rdfs:label "Naive 4-motor climbing robot" ;
+    lr:hasPartUsage bot:hub ,
+                    bot:frontLeftMotor , bot:frontRightMotor , bot:rearLeftMotor , bot:rearRightMotor ,
+                    bot:colorSensor , bot:distanceSensor , bot:forceSensor ,
+                    bot:driverGears , bot:drivenGears , bot:wheels , bot:frame , bot:axles , bot:pins ;
+    lr:hasConnection bot:motorPins , bot:axleToDriver , bot:axleToDriven , bot:axleToWheel ;
+    lr:hasGearMesh bot:frontLeftMesh , bot:frontRightMesh , bot:rearLeftMesh , bot:rearRightMesh ;
+    lr:hasMotorMount bot:frontLeftMount , bot:frontRightMount , bot:rearLeftMount , bot:rearRightMount ;
+    lr:hasDriveWheel bot:leftWheel , bot:rightWheel .
+
+# --- Electronics: 4 motors + 3 sensors = 7 LPF2 devices -----------------------
+
+bot:hub             a lr:PartUsage ; lr:usesPart lrdata:part_45601 ; lr:usedQuantity 1 .
+bot:frontLeftMotor  a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+bot:frontRightMotor a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+bot:rearLeftMotor   a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+bot:rearRightMotor  a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+bot:colorSensor     a lr:PartUsage ; lr:usesPart lrdata:part_37308 ; lr:usedQuantity 1 .
+bot:distanceSensor  a lr:PartUsage ; lr:usesPart lrdata:part_37316 ; lr:usedQuantity 1 .
+bot:forceSensor     a lr:PartUsage ; lr:usesPart lrdata:part_37312 ; lr:usedQuantity 1 .
+
+# --- Drivetrain: one 12T -> 24T pair per motor --------------------------------
+# 3648 is LEGO's common 24-tooth gear, recalled from general knowledge rather
+# than looked up: the 45678-1 kit graph has no 24-tooth gear at all.
+
+bot:driverGears a lr:PartUsage ; lr:usesPart lrdata:part_32270 ; lr:usedQuantity 4 .
+bot:drivenGears a lr:PartUsage ; lr:usesPart lrdata:part_3648 ; lr:usedQuantity 4 .
+bot:wheels      a lr:PartUsage ; lr:usesPart lrdata:part_39367pat0001 ; lr:usedQuantity 4 .
+bot:axles       a lr:PartUsage ; lr:usesPart lrdata:part_32073 ; lr:usedQuantity 4 .
+
+bot:frontLeftMesh  a lr:GearMesh ; lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_3648 ; lr:centerDistanceLDU 40.0 .
+bot:frontRightMesh a lr:GearMesh ; lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_3648 ; lr:centerDistanceLDU 40.0 .
+bot:rearLeftMesh   a lr:GearMesh ; lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_3648 ; lr:centerDistanceLDU 40.0 .
+bot:rearRightMesh  a lr:GearMesh ; lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_3648 ; lr:centerDistanceLDU 40.0 .
+
+# --- Structure and single-pin motor mounts ------------------------------------
+
+bot:frame a lr:PartUsage ; lr:usesPart lrdata:part_39790 ; lr:usedQuantity 1 .
+bot:pins  a lr:PartUsage ; lr:usesPart lrdata:part_61332 ; lr:usedQuantity 4 .
+
+bot:frontLeftMount  a lr:MotorMount ; lr:motorUsage bot:frontLeftMotor ;  lr:anchorCount 1 .
+bot:frontRightMount a lr:MotorMount ; lr:motorUsage bot:frontRightMotor ; lr:anchorCount 1 .
+bot:rearLeftMount   a lr:MotorMount ; lr:motorUsage bot:rearLeftMotor ;   lr:anchorCount 1 .
+bot:rearRightMount  a lr:MotorMount ; lr:motorUsage bot:rearRightMotor ;  lr:anchorCount 1 .
+
+bot:motorPins a lr:PortConnection ;
+    lr:fromUsage bot:pins ; lr:toUsage bot:frame ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+bot:axleToDriver a lr:PortConnection ;
+    lr:fromUsage bot:axles ; lr:toUsage bot:driverGears ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+bot:axleToDriven a lr:PortConnection ;
+    lr:fromUsage bot:axles ; lr:toUsage bot:drivenGears ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+bot:axleToWheel a lr:PortConnection ;
+    lr:fromUsage bot:axles ; lr:toUsage bot:wheels ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+
+# --- Drive wheels -------------------------------------------------------------
+
+bot:leftWheel  a lr:DriveWheel ; lr:side "left" ;  lr:wheelPart lrdata:part_39367pat0001 ; lr:effectiveGearRatio 2.0 .
+bot:rightWheel a lr:DriveWheel ; lr:side "right" ; lr:wheelPart lrdata:part_39367pat0001 ; lr:effectiveGearRatio 2.0 .

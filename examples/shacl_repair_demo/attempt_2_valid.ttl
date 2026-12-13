@@ -1,0 +1,131 @@
+@prefix lr:     <https://rupam-tinkers.github.io/lego-robotics-kg/ontology#> .
+@prefix lrdata: <https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rover:  <urn:design:climber-attempt-2#> .
+
+# ATTEMPT 2: the repaired design, a 2-motor 3:1 geared climbing rover.
+# Every change answers a violation in attempt_1_shacl_report.json:
+#   InventoryCapShape      4 medium motors -> 2, 4x 12T -> 2, 24T (not in kit) -> 36T
+#   HubPortBudgetShape     4 motors + 3 sensors = 7 ports -> 2 + 3 = 5 of 6
+#   GearMeshDistanceShape  12T/24T at 40 LDU -> 12T/36T at (12 + 36) / 16 * 20 = 60 LDU
+#   MotorDualAnchorShape   1 pin per motor -> 4 pins per motor
+# Quantities are exact: climbing_rover_valid.ldr places every part listed here.
+
+rover:design a lr:RobotDesign ;
+    rdfs:label "2-motor 3:1 geared climbing rover" ;
+    lr:hasPartUsage rover:hub , rover:leftMotor , rover:rightMotor ,
+                    rover:colorSensor , rover:distanceSensor , rover:forceSensor ,
+                    rover:driverGears , rover:drivenGears , rover:wheels ,
+                    rover:chassisFrame , rover:sideBeams , rover:axleBrackets , rover:spacerBeams , rover:sensorMasts ,
+                    rover:motorAxles , rover:driveAxles , rover:idleAxles , rover:bushes ,
+                    rover:shortPins , rover:longPins ;
+    lr:hasConnection rover:leftMotorPins , rover:rightMotorPins , rover:hubPins , rover:bracketPins ,
+                     rover:spacerPins , rover:sideBeamPins , rover:mastPins ,
+                     rover:colorSensorPins , rover:distanceSensorPins , rover:forceSensorPins ,
+                     rover:leftMotorOutput , rover:rightMotorOutput , rover:motorAxleToDriver ,
+                     rover:driveAxleToDriven , rover:driveAxleToWheel , rover:idleAxleToWheel ;
+    lr:hasGearMesh rover:leftMesh , rover:rightMesh ;
+    lr:hasMotorMount rover:leftMount , rover:rightMount ;
+    lr:hasDriveWheel rover:leftWheel , rover:rightWheel .
+
+# --- Electronics: 2 motors + 3 sensors = 5 of the hub's 6 LPF2 ports ----------
+
+rover:hub            a lr:PartUsage ; lr:usesPart lrdata:part_45601 ; lr:usedQuantity 1 .
+rover:leftMotor      a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+rover:rightMotor     a lr:PartUsage ; lr:usesPart lrdata:part_54696 ; lr:usedQuantity 1 .
+rover:colorSensor    a lr:PartUsage ; lr:usesPart lrdata:part_37308 ; lr:usedQuantity 1 .
+rover:distanceSensor a lr:PartUsage ; lr:usesPart lrdata:part_37316 ; lr:usedQuantity 1 .
+rover:forceSensor    a lr:PartUsage ; lr:usesPart lrdata:part_37312 ; lr:usedQuantity 1 .
+
+# --- Drivetrain: 12T -> 36T on each side ---------------------------------------
+
+rover:driverGears a lr:PartUsage ; lr:usesPart lrdata:part_32270 ; lr:usedQuantity 2 .
+rover:drivenGears a lr:PartUsage ; lr:usesPart lrdata:part_32498 ; lr:usedQuantity 2 .
+rover:wheels      a lr:PartUsage ; lr:usesPart lrdata:part_39367pat0001 ; lr:usedQuantity 4 .
+rover:motorAxles  a lr:PartUsage ; lr:usesPart lrdata:part_32073 ; lr:usedQuantity 2 .
+rover:driveAxles  a lr:PartUsage ; lr:usesPart lrdata:part_44294 ; lr:usedQuantity 2 .
+rover:idleAxles   a lr:PartUsage ; lr:usesPart lrdata:part_32073 ; lr:usedQuantity 2 .
+rover:bushes      a lr:PartUsage ; lr:usesPart lrdata:part_3713 ; lr:usedQuantity 8 .
+
+# --- Structure ----------------------------------------------------------------
+
+rover:chassisFrame a lr:PartUsage ; lr:usesPart lrdata:part_39794 ; lr:usedQuantity 1 .
+rover:sideBeams    a lr:PartUsage ; lr:usesPart lrdata:part_32278 ; lr:usedQuantity 2 .
+rover:axleBrackets a lr:PartUsage ; lr:usesPart lrdata:part_32526 ; lr:usedQuantity 4 .
+rover:spacerBeams  a lr:PartUsage ; lr:usesPart lrdata:part_32523 ; lr:usedQuantity 2 .
+rover:sensorMasts  a lr:PartUsage ; lr:usesPart lrdata:part_32524 ; lr:usedQuantity 2 .
+rover:shortPins    a lr:PartUsage ; lr:usesPart lrdata:part_61332 ; lr:usedQuantity 22 .
+rover:longPins     a lr:PartUsage ; lr:usesPart lrdata:part_6558 ; lr:usedQuantity 12 .
+
+# --- Gear meshes: (12 + 36) / 16 * 20 = 60 LDU = 3 studs ----------------------
+
+rover:leftMesh  a lr:GearMesh ; lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_32498 ; lr:centerDistanceLDU 60.0 .
+rover:rightMesh a lr:GearMesh ; lr:driverPart lrdata:part_32270 ; lr:drivenPart lrdata:part_32498 ; lr:centerDistanceLDU 60.0 .
+
+# --- Motor mounts: each motor is pinned to the chassis frame at 4 points; three
+#     of the four pins continue up into the hub -------------------------------
+
+rover:leftMount  a lr:MotorMount ; lr:motorUsage rover:leftMotor ;  lr:anchorCount 4 .
+rover:rightMount a lr:MotorMount ; lr:motorUsage rover:rightMotor ; lr:anchorCount 4 .
+
+# --- Drive wheels: same wheel and same 3:1 reduction on both sides ------------
+
+rover:leftWheel  a lr:DriveWheel ; lr:side "left" ;  lr:wheelPart lrdata:part_39367pat0001 ; lr:effectiveGearRatio 3.0 .
+rover:rightWheel a lr:DriveWheel ; lr:side "right" ; lr:wheelPart lrdata:part_39367pat0001 ; lr:effectiveGearRatio 3.0 .
+
+# --- Pin joints ---------------------------------------------------------------
+
+rover:leftMotorPins a lr:PortConnection ;
+    lr:fromUsage rover:longPins ; lr:toUsage rover:leftMotor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:rightMotorPins a lr:PortConnection ;
+    lr:fromUsage rover:longPins ; lr:toUsage rover:rightMotor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:hubPins a lr:PortConnection ;
+    lr:fromUsage rover:shortPins ; lr:toUsage rover:hub ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:bracketPins a lr:PortConnection ;
+    lr:fromUsage rover:shortPins ; lr:toUsage rover:axleBrackets ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:spacerPins a lr:PortConnection ;
+    lr:fromUsage rover:shortPins ; lr:toUsage rover:spacerBeams ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:sideBeamPins a lr:PortConnection ;
+    lr:fromUsage rover:longPins ; lr:toUsage rover:sideBeams ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:mastPins a lr:PortConnection ;
+    lr:fromUsage rover:shortPins ; lr:toUsage rover:sensorMasts ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:colorSensorPins a lr:PortConnection ;
+    lr:fromUsage rover:longPins ; lr:toUsage rover:colorSensor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:distanceSensorPins a lr:PortConnection ;
+    lr:fromUsage rover:longPins ; lr:toUsage rover:distanceSensor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+rover:forceSensorPins a lr:PortConnection ;
+    lr:fromUsage rover:longPins ; lr:toUsage rover:forceSensor ;
+    lr:connectorFamily "Pin" ; lr:targetSocketFamily "Pin" .
+
+# --- Axle joints that transmit torque -----------------------------------------
+# The axles also turn freely in round pin holes of the side beams and brackets.
+# Those bearings are not declared: ConnectorCompatibilityShape only knows tight
+# fits, so it would reject an "Axle" in a "Pin" socket.
+
+rover:leftMotorOutput a lr:PortConnection ;
+    lr:fromUsage rover:motorAxles ; lr:toUsage rover:leftMotor ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+rover:rightMotorOutput a lr:PortConnection ;
+    lr:fromUsage rover:motorAxles ; lr:toUsage rover:rightMotor ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+rover:motorAxleToDriver a lr:PortConnection ;
+    lr:fromUsage rover:motorAxles ; lr:toUsage rover:driverGears ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+rover:driveAxleToDriven a lr:PortConnection ;
+    lr:fromUsage rover:driveAxles ; lr:toUsage rover:drivenGears ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+rover:driveAxleToWheel a lr:PortConnection ;
+    lr:fromUsage rover:driveAxles ; lr:toUsage rover:wheels ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
+rover:idleAxleToWheel a lr:PortConnection ;
+    lr:fromUsage rover:idleAxles ; lr:toUsage rover:wheels ;
+    lr:connectorFamily "Axle" ; lr:targetSocketFamily "Axle" .
