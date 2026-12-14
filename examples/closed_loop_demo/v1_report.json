@@ -1,0 +1,575 @@
+{
+  "tool": "assemble_and_collide",
+  "request": {
+    "base_module": "DriveBase_2Wheel",
+    "attachments": [
+      {
+        "module": "ColorSensorMount",
+        "from_port": "rear_mount_left",
+        "to_module": "DriveBase_2Wheel",
+        "to_port": "front_frame_left"
+      },
+      {
+        "module": "SimpleGrabber",
+        "from_port": "rear_lower_left",
+        "to_module": "DriveBase_2Wheel",
+        "to_port": "front_hub_upper_left"
+      }
+    ],
+    "output_filename": "competition_rover_v1.ldr",
+    "run_gravity_check": true
+  },
+  "response": {
+    "ok": false,
+    "shacl": {
+      "conforms": false,
+      "violation_count": 2,
+      "violations": [
+        {
+          "source_shape": "lrsh:InventoryCapShape",
+          "focus_node": "urn:lego-kg-mcp:design:competition_rover_v1#robot",
+          "result_path": null,
+          "value_node": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32316",
+          "message": "Part Technic Beam 1 x 5 Thick (https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32316) is used 7 times but the SPIKE Prime 45678-1 kit provides 5. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock."
+        },
+        {
+          "source_shape": "lrsh:InventoryCapShape",
+          "focus_node": "urn:lego-kg-mcp:design:competition_rover_v1#robot",
+          "result_path": null,
+          "value_node": "https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_6558",
+          "message": "Part Technic Pin Long with Friction Ridges Lengthwise, 2 Center Slots (https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_6558) is used 16 times but the SPIKE Prime 45678-1 kit provides 14. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock."
+        }
+      ],
+      "report_text": "Validation Report\nConforms: False\nResults (2):\nConstraint Violation in SPARQLConstraintComponent (http://www.w3.org/ns/shacl#SPARQLConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: lrsh:InventoryCapShape\n\tFocus Node: d:robot\n\tValue Node: lrdata:part_32316\n\tSource Constraint: [ rdf:type sh:SPARQLConstraint ; sh:message Literal(\"Part {?partName} ({?part}) is used {?used} times but the SPIKE Prime 45678-1 kit provides {?available}. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock.\", lang=en) ; sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ; sh:select Literal(\"\n            SELECT $this ?part ?partName ?used ?available (?part AS ?value)\n            WHERE {\n              {\n                SELECT $this ?part (SUM(?quantity) AS ?used)\n                WHERE {\n                  $this lr:hasPartUsage ?usage .\n                  ?usage lr:usesPart ?part ;\n                         lr:usedQuantity ?quantity .\n                }\n                GROUP BY $this ?part\n              }\n              OPTIONAL { ?part lr:inKitQuantity ?kitQuantity }\n              OPTIONAL { ?part lr:partName ?name }\n              BIND (COALESCE(?kitQuantity, 0) AS ?available)\n              BIND (COALESCE(STR(?name), \"a part not in the kit\") AS ?partName)\n              FILTER (?used > ?available)\n            }\n            \") ]\n\tMessage: Part Technic Beam 1 x 5 Thick (https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32316) is used 7 times but the SPIKE Prime 45678-1 kit provides 5. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock.\nConstraint Violation in SPARQLConstraintComponent (http://www.w3.org/ns/shacl#SPARQLConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: lrsh:InventoryCapShape\n\tFocus Node: d:robot\n\tValue Node: lrdata:part_6558\n\tSource Constraint: [ rdf:type sh:SPARQLConstraint ; sh:message Literal(\"Part {?partName} ({?part}) is used {?used} times but the SPIKE Prime 45678-1 kit provides {?available}. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock.\", lang=en) ; sh:prefixes <https://rupam-tinkers.github.io/lego-robotics-kg/shapes> ; sh:select Literal(\"\n            SELECT $this ?part ?partName ?used ?available (?part AS ?value)\n            WHERE {\n              {\n                SELECT $this ?part (SUM(?quantity) AS ?used)\n                WHERE {\n                  $this lr:hasPartUsage ?usage .\n                  ?usage lr:usesPart ?part ;\n                         lr:usedQuantity ?quantity .\n                }\n                GROUP BY $this ?part\n              }\n              OPTIONAL { ?part lr:inKitQuantity ?kitQuantity }\n              OPTIONAL { ?part lr:partName ?name }\n              BIND (COALESCE(?kitQuantity, 0) AS ?available)\n              BIND (COALESCE(STR(?name), \"a part not in the kit\") AS ?partName)\n              FILTER (?used > ?available)\n            }\n            \") ]\n\tMessage: Part Technic Pin Long with Friction Ridges Lengthwise, 2 Center Slots (https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_6558) is used 16 times but the SPIKE Prime 45678-1 kit provides 14. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock.\n"
+    },
+    "collision_count": 21,
+    "collisions": [
+      {
+        "part_a": {
+          "ldraw_id": "48989",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -40,
+            -70,
+            240
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "44294",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -90,
+            220
+          ]
+        },
+        "penetration_ldu": 7.86
+      },
+      {
+        "part_a": {
+          "ldraw_id": "48989",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            40,
+            -70,
+            240
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "44294",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -90,
+            220
+          ]
+        },
+        "penetration_ldu": 7.86
+      },
+      {
+        "part_a": {
+          "ldraw_id": "6558",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            20,
+            -110,
+            180
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 6.13
+      },
+      {
+        "part_a": {
+          "ldraw_id": "14720",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            0,
+            -110,
+            200
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 6
+      },
+      {
+        "part_a": {
+          "ldraw_id": "14720",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            0,
+            -110,
+            200
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 6
+      },
+      {
+        "part_a": {
+          "ldraw_id": "48989",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -40,
+            -70,
+            240
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "3713",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -70,
+            220
+          ]
+        },
+        "penetration_ldu": 5.6
+      },
+      {
+        "part_a": {
+          "ldraw_id": "48989",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            40,
+            -70,
+            240
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "3713",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -70,
+            220
+          ]
+        },
+        "penetration_ldu": 5.6
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            30,
+            -70,
+            220
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "44294",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -90,
+            220
+          ]
+        },
+        "penetration_ldu": 5.55
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -30,
+            -70,
+            220
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "44294",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -90,
+            220
+          ]
+        },
+        "penetration_ldu": 5.18
+      },
+      {
+        "part_a": {
+          "ldraw_id": "6558",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -20,
+            -110,
+            180
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 4.87
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -30,
+            -70,
+            220
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "3713",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -70,
+            220
+          ]
+        },
+        "penetration_ldu": 4
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            30,
+            -70,
+            220
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "3713",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -70,
+            220
+          ]
+        },
+        "penetration_ldu": 3.93
+      },
+      {
+        "part_a": {
+          "ldraw_id": "37308c01",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            0,
+            -119,
+            240
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "32316",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            0,
+            -50,
+            220
+          ]
+        },
+        "penetration_ldu": 3.77
+      },
+      {
+        "part_a": {
+          "ldraw_id": "32316",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -40,
+            -90,
+            220
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "32526",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -60,
+            -90,
+            300
+          ]
+        },
+        "penetration_ldu": 2.79
+      },
+      {
+        "part_a": {
+          "ldraw_id": "32316",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            40,
+            -90,
+            220
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "32526",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            60,
+            -90,
+            300
+          ]
+        },
+        "penetration_ldu": 2.79
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -40,
+            -100,
+            180
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 2.51
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            40,
+            -100,
+            180
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 2.51
+      },
+      {
+        "part_a": {
+          "ldraw_id": "32523",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            0,
+            -110,
+            180
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 2.26
+      },
+      {
+        "part_a": {
+          "ldraw_id": "32523",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            0,
+            -110,
+            180
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "46372",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            40,
+            -110,
+            220
+          ]
+        },
+        "penetration_ldu": 2.26
+      },
+      {
+        "part_a": {
+          "ldraw_id": "61332",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            -40,
+            -100,
+            200
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "6558",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            -40,
+            -130,
+            200
+          ]
+        },
+        "penetration_ldu": 2
+      },
+      {
+        "part_a": {
+          "ldraw_id": "14720",
+          "module": "ColorSensorMount",
+          "position_ldu": [
+            0,
+            -110,
+            200
+          ]
+        },
+        "part_b": {
+          "ldraw_id": "32270",
+          "module": "SimpleGrabber",
+          "position_ldu": [
+            0,
+            -130,
+            220
+          ]
+        },
+        "penetration_ldu": 1.81
+      }
+    ],
+    "stability": {
+      "checked": false,
+      "stable": null,
+      "message": "Not simulated: resolve the collisions first."
+    },
+    "ldr_path": "outputs/competition_rover_v1.ldr",
+    "studio_ldr_path": "outputs/StudioCompatible/competition_rover_v1.ldr",
+    "connections": [
+      {
+        "from": "ColorSensorMount.rear_mount_left",
+        "to": "DriveBase_2Wheel.front_frame_left",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": true,
+        "connecting_pin": "61332",
+        "from_part": "32316",
+        "to_part": "39794"
+      },
+      {
+        "from": "ColorSensorMount.rear_mount_center",
+        "to": "DriveBase_2Wheel.front_frame_center",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": false,
+        "connecting_pin": "61332",
+        "from_part": "32316",
+        "to_part": "39794"
+      },
+      {
+        "from": "ColorSensorMount.rear_mount_right",
+        "to": "DriveBase_2Wheel.front_frame_right",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": false,
+        "connecting_pin": "61332",
+        "from_part": "32316",
+        "to_part": "39794"
+      },
+      {
+        "from": "SimpleGrabber.rear_lower_left",
+        "to": "DriveBase_2Wheel.front_hub_upper_left",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": true,
+        "connecting_pin": "61332",
+        "from_part": "40490",
+        "to_part": "45601"
+      },
+      {
+        "from": "SimpleGrabber.rear_lower_right",
+        "to": "DriveBase_2Wheel.front_hub_upper_right",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": false,
+        "connecting_pin": "61332",
+        "from_part": "40490",
+        "to_part": "45601"
+      }
+    ],
+    "problems": [
+      "Part Technic Beam 1 x 5 Thick (https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_32316) is used 7 times but the SPIKE Prime 45678-1 kit provides 5. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock.",
+      "Part Technic Pin Long with Friction Ridges Lengthwise, 2 Center Slots (https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#part_6558) is used 16 times but the SPIKE Prime 45678-1 kit provides 14. Reduce its lr:usedQuantity or substitute an equivalent part with spare stock.",
+      "ColorSensorMount 48989 overlaps SimpleGrabber 44294 by 7.86 LDU.",
+      "ColorSensorMount 48989 overlaps SimpleGrabber 44294 by 7.86 LDU.",
+      "ColorSensorMount 6558 overlaps SimpleGrabber 46372 by 6.13 LDU.",
+      "ColorSensorMount 14720 overlaps SimpleGrabber 46372 by 6.0 LDU.",
+      "ColorSensorMount 14720 overlaps SimpleGrabber 46372 by 6.0 LDU.",
+      "ColorSensorMount 48989 overlaps SimpleGrabber 3713 by 5.6 LDU.",
+      "ColorSensorMount 48989 overlaps SimpleGrabber 3713 by 5.6 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 44294 by 5.55 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 44294 by 5.18 LDU.",
+      "ColorSensorMount 6558 overlaps SimpleGrabber 46372 by 4.87 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 3713 by 4.0 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 3713 by 3.93 LDU.",
+      "ColorSensorMount 37308c01 overlaps SimpleGrabber 32316 by 3.77 LDU.",
+      "ColorSensorMount 32316 overlaps SimpleGrabber 32526 by 2.79 LDU.",
+      "ColorSensorMount 32316 overlaps SimpleGrabber 32526 by 2.79 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 46372 by 2.51 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 46372 by 2.51 LDU.",
+      "ColorSensorMount 32523 overlaps SimpleGrabber 46372 by 2.26 LDU.",
+      "ColorSensorMount 32523 overlaps SimpleGrabber 46372 by 2.26 LDU.",
+      "ColorSensorMount 61332 overlaps SimpleGrabber 6558 by 2.0 LDU.",
+      "ColorSensorMount 14720 overlaps SimpleGrabber 32270 by 1.81 LDU."
+    ],
+    "warnings": []
+  }
+}

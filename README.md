@@ -90,12 +90,14 @@ With the current library, on `DriveBase_2Wheel`:
 | `SimpleGrabber` on `front_hub_upper_*`, or `RackPinionLift` on `front_hub_lower_*` | Tips forward: the centre of mass is up to 2 LDU past the wheels |
 | `SimpleGrabber` `rear_lower_*` on `front_hub_middle_*` | Passes: the grabber rests on the ground |
 
+For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_critique_log.md): a rover rejected by the checks, fixed, then improved after looking at a Blender render.
+
 ### What the checks do not cover
 
 - **Joint strength.** Joined parts count as one rigid body, so the gravity check finds tipping and loose parts, not joints that would bend or pull out.
 - **Motion.** Modules are checked in the pose they are drawn in, not over the stroke of a lift or grabber, and not while driving or carrying a load.
 - **Exact weight.** The hub with battery, motors and Color Sensor use BrickLink catalogue weights; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
-- **Cables.** They are in the drawings but not in the collision check.
+- **Cables.** They are in the drawings but not in the collision check. Render the robot and look: LDraw draws them in one fixed shape, and a motor needs room for its cable to turn.
 
 ## Register with Claude Code
 
