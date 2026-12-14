@@ -8,8 +8,11 @@ Frame (LDraw, LDU): +X right, +Y down, +Z front; 20 LDU = 1 stud. Poses are 4x4 
 mapping a part's or module's own frame into the robot frame, which is the base module's.
 """
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 
 import brickagent as ba
 import numpy as np
@@ -175,6 +178,80 @@ def write_ldr(title: str, filename: str, modules: Iterable[tuple[str, list[list[
         for step in steps:
             lines += [*map(write_line, step), "0 STEP"]
     return "\n".join(lines) + "\n"
+
+
+# --- export for SimStudio -----------------------------------------------------------
+
+
+@lru_cache(maxsize=512)
+def library_part(library: Path, ldraw_id: str) -> tuple[str, str]:
+    """(id, text) of an official part, following "~Moved to" redirects. Unknown parts have no text."""
+    path = library / "parts" / f"{ldraw_id.replace(chr(92), '/').lower()}.dat"
+    if not path.is_file():
+        return ldraw_id, ""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    moved = re.match(r"0 ~Moved to (\S+)", text)
+    return library_part(library, moved[1]) if moved else (ldraw_id, text)
+
+
+def rigid_components(library: Path, part: Part) -> list[Part]:
+    """The part itself or, for an LDraw shortcut "rigid body + coiled cable", its rigid components.
+
+    Motors come out as a body and a drive hub, so a physics engine can turn the hub. A motor body or
+    a wheel with a moulded tyre is one rigid piece in LDraw as well, so it is left whole.
+    """
+    _, text = library_part(library, part.ldraw_id)
+    if not re.search(r"^0 !LDRAW_ORG Shortcut\b", text, re.M):
+        return [part]
+    rigid, cabled = [], False
+    for child in (p for step in read_steps(text) for p in step):
+        ldraw_id, child_text = library_part(library, child.ldraw_id)
+        if "Coiled Cable" in child_text.partition("\n")[0]:
+            cabled = True
+        else:
+            color = part.color if child.color == "16" else child.color
+            rigid.append(Part(ldraw_id, color, part.pose @ child.pose))
+    return rigid if cabled else [part]
+
+
+def flatten_for_simstudio(text: str, library: Path) -> str:
+    """The model as plain type-1 lines that a rigid-body simulator can use.
+
+    Submodels ("0 FILE" blocks) are multiplied out into robot coordinates, and shortcuts with a
+    flexible cable are replaced by their rigid components. Steps and comments are kept.
+    """
+    sections: dict[str, list[str]] = {"": []}
+    current = main = ""
+    for line in text.splitlines():
+        if match := re.match(r"\s*0\s+FILE\s+(.+?)\s*$", line, re.I):
+            current = match[1].replace("\\", "/").lower()
+            main = main or current
+            sections[current] = []
+        elif re.match(r"\s*0\s+NOFILE\b", line, re.I):
+            current = ""
+        else:
+            sections[current].append(line)
+
+    def expand(section: str, pose: np.ndarray, color: str, stack: tuple[str, ...]) -> list[str]:
+        if section in stack:
+            raise AssemblyError(f"Submodel {section!r} contains itself.")
+        out = []
+        for line in sections[section]:
+            token = line.split()
+            if token[:1] != ["1"] or len(token) < 15:
+                if not stack or token[:2] == ["0", "STEP"]:  # Headers of submodels would be noise.
+                    out.append(line)
+                continue
+            part = read_steps(line)[0][0].moved(pose)
+            part = Part(part.ldraw_id, color if part.color == "16" else part.color, part.pose)
+            name = " ".join(token[14:]).replace("\\", "/").lower()
+            if name in sections:
+                out += expand(name, part.pose, part.color, (*stack, section))
+            else:
+                out += map(write_line, rigid_components(library, part))
+        return out
+
+    return "\n".join(expand(main, IDENTITY, "16", ())) + "\n"
 
 
 # --- connecting pins ----------------------------------------------------------------

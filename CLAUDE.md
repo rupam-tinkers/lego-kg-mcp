@@ -6,7 +6,7 @@ Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics design
 - `validate_design_shacl` — pySHACL validation of a candidate `:RobotDesign` against `ontology/constraints.shacl.ttl`, returning structured violations.
 - `list_remaining_parts` — kit inventory (94 unique parts, 524 pieces), optionally net of a candidate design.
 - `list_subassemblies` — the library's modules, part counts and attachment ports from `ports.json`.
-- `assemble_and_collide` — mates modules by port, runs whole-robot SHACL, BrickNet collision and PyBullet gravity checks, and writes `outputs/<name>.ldr` plus a BrickLink Studio copy in `outputs/StudioCompatible/`.
+- `assemble_and_collide` — mates modules by port, runs whole-robot SHACL, BrickNet collision and PyBullet gravity checks, and writes `outputs/<name>.ldr` plus a BrickLink Studio copy in `outputs/StudioCompatible/` and a cable-free `outputs/<name>_simstudio.ldr` for SimStudio's physics (needs the LDraw library, `$LDRAW_DIR`, default `~/.ldraw`).
 
 ## Layout & Knowledge Graph Location
 - `server.py` — FastMCP server: all tools, RDF and file access. Loads the three KG files once at startup and fails with a clear error if any is missing.
@@ -43,4 +43,4 @@ Prefixes (auto-injected into SPARQL and candidate Turtle when undeclared): `lr:`
 - Run tests: `/opt/homebrew/Caskroom/miniconda/base/envs/lego-ai/bin/pytest` (`uv run pytest` skips the assembly tests)
 - Run the server (stdio): `/opt/homebrew/Caskroom/miniconda/base/envs/lego-ai/bin/python server.py`, or without assembly `uv run fastmcp run fastmcp.json`
 - List / call tools over stdio: `uv run fastmcp list server.py`, `uv run fastmcp call server.py query_kg_sparql sparql_query='ASK { ?h a lr:ControllerHub }'`
-- Point at other checkouts: set `LEGO_KG_DIR` and `LEGO_SUBASSEMBLIES_DIR`
+- Point at other checkouts: set `LEGO_KG_DIR`, `LEGO_SUBASSEMBLIES_DIR` and `LDRAW_DIR`

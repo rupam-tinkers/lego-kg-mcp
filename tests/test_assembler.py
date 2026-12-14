@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 import server  # noqa: E402
 
 needs_physics = pytest.mark.skipif(server.assembler is None, reason="bricknet / brickagent not installed")
+needs_ldraw = pytest.mark.skipif(not (server.LDRAW_DIR / "parts").is_dir(), reason="no LDraw parts library")
 BASE = "DriveBase_2Wheel"
 PIN = "61332"
 
@@ -138,6 +139,49 @@ def test_studio_copy_uses_studio_ids():
     copies = server.LEGO_SUBASSEMBLIES_DIR / "subassemblies" / "StudioCompatible"
     known = sum((ids(p) for p in copies.glob("*.ldr")), Counter())
     assert set(studio) <= set(known) and PIN not in studio  # Connecting pins are translated too.
+
+
+@needs_physics
+@needs_ldraw
+def test_simstudio_copy_has_no_cables_and_split_motors():
+    result = assemble(SENSOR_FRONT, LIFT_REAR, output_filename="rover.ldr", run_gravity_check=False)
+    assert Path(result["simstudio_ldr_path"]).name == "rover_simstudio.ldr"
+    expected = ids(result["ldr_path"])
+    assert (expected.pop("54696p01c01"), expected.pop("54675c01"), expected.pop("37308c01")) == (2, 1, 1)
+    assert ids(result["simstudio_ldr_path"]) == expected + Counter(
+        {"u9364c01": 2, "u9367c01": 1, "u9363p01": 3, "37308": 1})
+    original, copy = (Path(result[key]).read_text().splitlines() for key in ("ldr_path", "simstudio_ldr_path"))
+    assert copy.count("0 STEP") == original.count("0 STEP")
+    assert "0 Name: rover_simstudio.ldr" in copy and not any(line.startswith("0 FILE") for line in copy)
+
+
+@needs_physics
+def test_simstudio_copy_needs_the_ldraw_library(monkeypatch, tmp_path):
+    monkeypatch.setattr(server, "LDRAW_DIR", tmp_path)
+    result = assemble(SENSOR_FRONT, LIFT_REAR, run_gravity_check=False)
+    assert result["ok"] is True and result["simstudio_ldr_path"] is None
+
+
+@needs_physics
+def test_flatten_multiplies_out_submodels(tmp_path):
+    """A part in a submodel in a submodel: both turns and offsets apply, and colour 16 is inherited."""
+    flat = server.assembler.flatten_for_simstudio("\n".join([
+        "0 FILE main.ldr", "0 Robot",
+        "1 4 100 0 0 0 -1 0 1 0 0 0 0 1 arm.ldr", "0 STEP",
+        "1 7 0 0 0 1 0 0 0 1 0 0 0 1 32523.dat",
+        "0 FILE arm.ldr", "0 Arm", "1 16 20 0 0 0 -1 0 1 0 0 0 0 1 Tip.ldr",
+        "0 FILE tip.ldr", "0 Tip", "1 16 0 20 0 1 0 0 0 1 0 0 0 1 3713.dat",
+    ]), tmp_path)
+    assert flat.splitlines() == [
+        "0 Robot", "1 4 100 0 0 -1 0 0 0 -1 0 0 0 1 3713.dat", "0 STEP",
+        "1 7 0 0 0 1 0 0 0 1 0 0 0 1 32523.dat"]
+
+
+@needs_physics
+def test_flatten_rejects_a_submodel_inside_itself(tmp_path):
+    text = "0 FILE a.ldr\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 a.ldr"
+    with pytest.raises(server.assembler.AssemblyError, match="contains itself"):
+        server.assembler.flatten_for_simstudio(text, tmp_path)
 
 
 # --- placement math -----------------------------------------------------------------
