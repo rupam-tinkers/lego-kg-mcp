@@ -2,7 +2,7 @@
 
 Model Context Protocol (MCP) server for LEGO robotics: SPARQL querying, SHACL validation, and kit inventory tracking over the [lego-robotics-kg](../lego-robotics-kg) knowledge graph of the LEGO Education SPIKE Prime kit (45678-1).
 
-It lets an LLM ground a robot design in real parts and real physics: look parts up, check a candidate design against deterministic SHACL constraints, read back structured violations, and fix them until the design conforms.
+It lets an LLM ground a robot design in real parts and real physics: look parts up, check a candidate design against deterministic SHACL constraints, read back structured violations, and fix them until the design conforms. It can also snap the pre-built modules of [lego-subassemblies-ldr](../lego-subassemblies-ldr) into a whole robot and check that for collisions and tipping.
 
 ## Tools
 
@@ -11,25 +11,38 @@ It lets an LLM ground a robot design in real parts and real physics: look parts 
 | `query_kg_sparql(sparql_query)` | Read-only SPARQL 1.1 `SELECT` / `ASK` over the ontology + kit graph. Default prefixes are added when missing; updates, `SERVICE`, `CONSTRUCT` and `DESCRIBE` are rejected. | `{ok, type, variables, row_count, rows}` or `{ok: false, error}` |
 | `validate_design_shacl(candidate_turtle)` | Validates a Turtle `lr:RobotDesign` with pySHACL against `constraints.shacl.ttl`: inventory caps, 6 hub ports, connector/socket families, gear-mesh centre distance, two-point motor mounts, symmetric drive wheels. | `{conforms, violation_count, violations: [{source_shape, focus_node, result_path, value_node, message}], report_text}` |
 | `list_remaining_parts(candidate_turtle="", category=None)` | Kit inventory with `in_kit` / `used` / `remaining` per part, over-allocation flags, and an optional robotics-class filter (`Motor`, `Sensor`, `Transmission`, `KinematicLink`, `JointConnector`, …). | `{total_unique_parts, category, parts, over_allocated_parts, unknown_parts, totals}` |
+| `list_subassemblies()` | The pre-built modules with their `.ldr` paths, part counts and attachment ports. | `{ok, library_dir, count, subassemblies: [{name, title, ldr_path, part_count, unique_parts, port_count, ports}]}` |
+| `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, connections, problems, warnings}` |
 
-Bad input comes back as data, not exceptions: SPARQL errors as `ok: false`, Turtle errors as a `TurtleSyntaxError` violation, a design with no `lr:RobotDesign` as `MissingRobotDesign`, and a design that tries to assert kit facts (e.g. its own `lr:inKitQuantity`) as `KitGraphOverride`.
+Bad input comes back as data, not exceptions: SPARQL errors as `ok: false`, Turtle errors as a `TurtleSyntaxError` violation, a design with no `lr:RobotDesign` as `MissingRobotDesign`, a design that tries to assert kit facts (e.g. its own `lr:inKitQuantity`) as `KitGraphOverride`, and an assembly request with an unknown module, port or file name as `AssemblyRequestError`.
 
 ## Setup
 
-Requires Python 3.11+, [uv](https://docs.astral.sh/uv/), and a checkout of `lego-robotics-kg`:
+Requires Python 3.11+ and checkouts of `lego-robotics-kg` and `lego-subassemblies-ldr`:
 
 ```
 BuildInPublic/
-├── lego-robotics-kg/   # ontology, kit graph, SHACL shapes
-└── lego-kg-mcp/        # this repo
+├── lego-robotics-kg/        # ontology, kit graph, SHACL shapes
+├── lego-subassemblies-ldr/  # pre-built modules and ports.json
+└── lego-kg-mcp/             # this repo
 ```
+
+`assemble_and_collide` also needs `bricknet`, `brickagent` and BrickNet's colliders. Use one Python environment that has everything, such as the `lego-ai` conda environment:
 
 ```bash
-uv sync
-uv run pytest
+pip install "fastmcp>=2.10" "pyshacl>=0.40.2" "rdflib>=7.6.0" pytest brickagent==0.1.0 bricknet==0.1.1
+python -m bricknet fetch-meshes
+pytest
 ```
 
-The server reads `ontology/robotics_ontology.ttl`, `data/spike_prime_45678.ttl` and `ontology/constraints.shacl.ttl` from `$LEGO_KG_DIR`, defaulting to the sibling `../lego-robotics-kg` (resolved relative to `server.py`, so the MCP client's working directory does not matter). It refuses to start if any file is missing.
+With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the same packages. A plain `uv sync` leaves out the physics packages: the other four tools work, `assemble_and_collide` says what is missing, and its tests are skipped.
+
+| Variable | Default | Used for |
+|---|---|---|
+| `LEGO_KG_DIR` | `../lego-robotics-kg` | Ontology, kit graph and shapes, read once at startup |
+| `LEGO_SUBASSEMBLIES_DIR` | `../lego-subassemblies-ldr` | `ports.json` and module files, read on every call |
+
+Both defaults are relative to `server.py`, so the MCP client's working directory does not matter. The server reads `ontology/robotics_ontology.ttl`, `data/spike_prime_45678.ttl` and `ontology/constraints.shacl.ttl` from `$LEGO_KG_DIR`. It refuses to start if any file is missing.
 
 ## Running
 
@@ -41,9 +54,54 @@ uv run fastmcp call server.py query_kg_sparql \
   sparql_query='SELECT ?g ?t WHERE { ?g lr:hasToothCount ?t }'
 ```
 
+## Assembling a robot
+
+```python
+assemble_and_collide(
+    base_module="DriveBase_2Wheel",
+    attachments=[
+        {"module": "ColorSensorMount", "from_port": "rear_mount_left",
+         "to_module": "DriveBase_2Wheel", "to_port": "front_frame_left"},
+        {"module": "RackPinionLift", "from_port": "rear_lower_right",
+         "to_module": "DriveBase_2Wheel", "to_port": "rear_hub_lower_left"},
+    ],
+    output_filename="rover.ldr",
+)
+```
+
+1. **Placement.** Each module is moved so `from_port` meets `to_port` face to face: same position, opposite axes. `roll_deg` then turns it about the mating axis (right-handed about `to_port`'s axis). A module that has to face the other way is swung about the vertical, so it stays upright and its left and right swap.
+2. **Connecting pins.** `Pin` ports are holes, so a friction pin is added at each mated pair. Other ports that line up are mated automatically: one attachment usually pins a module at two or more points. List each module once; repeating it adds a second copy called `<module>#2`.
+3. **SHACL.** All parts, connecting pins included, go through `validate_design_shacl` with one `lr:PortConnection` per mated pair and the motor anchor counts measured from the model. Gear meshes and drive wheels are not declared here; the library's own tests cover them.
+4. **Collisions.** BrickNet's convex colliders report each overlapping pair and its depth. Overlaps up to 1 LDU are tolerated, which covers pins and axles seated in their holes.
+5. **Gravity.** PyBullet drops the robot on a ground plane for two seconds. `support_margin_ldu` is how far the centre of mass lies inside the ground contacts; a negative value means it tips.
+6. **Output.** `outputs/<output_filename>` has a `0 STEP` after every building step and between modules. Open `outputs/StudioCompatible/<output_filename>` in BrickLink Studio: it is the same robot with Studio's part ids.
+
+`ok` is true only if every check passes, and `problems` lists each reason when it is not. The files are written either way, so a failed robot can be inspected.
+
+### Which modules go together
+
+With the current library, on `DriveBase_2Wheel`:
+
+| Modules | Result |
+|---|---|
+| `ColorSensorMount` front + `RackPinionLift` rear | Passes every check |
+| Any single module | Fits the kit; passes with the mounting below |
+| `ColorSensorMount` + `SimpleGrabber` | Rejected: two `6558` pins and two `32316` beams short, and they collide in every front or rear mounting |
+| `SimpleGrabber` on `front_hub_upper_*`, or `RackPinionLift` on `front_hub_lower_*` | Tips forward: the centre of mass is up to 2 LDU past the wheels |
+| `SimpleGrabber` `rear_lower_*` on `front_hub_middle_*` | Passes: the grabber rests on the ground |
+
+### What the checks do not cover
+
+- **Joint strength.** Joined parts count as one rigid body, so the gravity check finds tipping and loose parts, not joints that would bend or pull out.
+- **Motion.** Modules are checked in the pose they are drawn in, not over the stroke of a lift or grabber, and not while driving or carrying a load.
+- **Exact weight.** The hub with battery, motors and Color Sensor use BrickLink catalogue weights; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
+- **Cables.** They are in the drawings but not in the collision check.
+
 ## Register with Claude Code
 
 ### Standalone (this repo cloned on its own)
+
+These `uv` commands register the server without `assemble_and_collide`'s physics packages. For all five tools, use the Python environment from [Setup](#setup) as in the multi-repo example below.
 
 From the root of this repo, with the [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed and a `lego-robotics-kg` checkout somewhere on disk:
 
@@ -68,17 +126,19 @@ Check it with `claude mcp list` (should show `✔ Connected`) or `claude mcp get
 
 ### Multi-repo workspace (shared `.mcp.json`)
 
-When this repo sits next to `lego-robotics-kg` in a parent workspace directory, the server can instead be declared once in `<workspace>/.mcp.json` (project scope):
+When this repo sits next to `lego-robotics-kg` and `lego-subassemblies-ldr` in a parent workspace directory, the server can instead be declared once in `<workspace>/.mcp.json` (project scope). Point `command` at the Python that has `bricknet` and `brickagent`:
 
 ```json
 {
   "mcpServers": {
     "lego-kg-mcp": {
       "type": "stdio",
-      "command": "uv",
-      "args": ["run", "--project", "/abs/workspace/lego-kg-mcp",
-               "fastmcp", "run", "/abs/workspace/lego-kg-mcp/server.py"],
-      "env": { "LEGO_KG_DIR": "/abs/workspace/lego-robotics-kg" }
+      "command": "/abs/conda/envs/lego-ai/bin/python",
+      "args": ["/abs/workspace/lego-kg-mcp/server.py"],
+      "env": {
+        "LEGO_KG_DIR": "/abs/workspace/lego-robotics-kg",
+        "LEGO_SUBASSEMBLIES_DIR": "/abs/workspace/lego-subassemblies-ldr"
+      }
     }
   }
 }

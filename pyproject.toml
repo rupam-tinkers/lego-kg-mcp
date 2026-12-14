@@ -8,6 +8,13 @@ dependencies = [
     "rdflib>=7.6.0",
 ]
 
+[project.optional-dependencies]
+# For assemble_and_collide. Pinned: assembler.py uses brickagent.physics internals.
+assembly = [
+    "brickagent==0.1.0",
+    "bricknet==0.1.1",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",

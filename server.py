@@ -1,31 +1,43 @@
 """lego-kg-mcp: ground LEGO robotics designs in the SPIKE Prime knowledge graph.
 
 A FastMCP server (stdio by default) exposing three tools over the
-lego-robotics-kg repository:
+lego-robotics-kg repository and two over the lego-subassemblies-ldr library:
 
 * query_kg_sparql       read-only SPARQL SELECT / ASK over ontology + kit graph
 * validate_design_shacl pySHACL validation of a candidate lr:RobotDesign
 * list_remaining_parts  kit inventory, optionally net of a candidate design
+* list_subassemblies    pre-built modules and their attachment ports
+* assemble_and_collide  snap modules together, then check SHACL, collisions and gravity
 
-The KG checkout is located via the LEGO_KG_DIR environment variable, defaulting
-to a sibling directory named lego-robotics-kg.
+The checkouts are located via the LEGO_KG_DIR and LEGO_SUBASSEMBLIES_DIR environment
+variables, defaulting to sibling directories named after the repositories.
+assemble_and_collide also needs bricknet and brickagent (assembler.py); without them the
+other four tools still work.
 
-    uv run python server.py          # stdio
-    uv run fastmcp run fastmcp.json
+    python server.py                 # stdio
 """
 
+import json
+import math
 import os
 import re
+from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastmcp import FastMCP
 from pyshacl import validate
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 from rdflib.plugins.sparql import prepareQuery
+
+try:
+    import assembler
+except ImportError as exc:  # e.g. the uv environment without the "assembly" extra
+    assembler, ASSEMBLER_MISSING = None, str(exc)
 
 LR = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/ontology#")
 LRDATA = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#")
@@ -113,11 +125,22 @@ def load_kg(kg_dir: Path) -> KnowledgeGraph:
 
 KG = load_kg(resolve_kg_dir())
 
+
+def resolve_subassemblies_dir() -> Path:
+    default = Path(__file__).resolve().parent.parent / "lego-subassemblies-ldr"
+    return Path(os.environ.get("LEGO_SUBASSEMBLIES_DIR", default)).expanduser().resolve()
+
+
+# Read on every call, so regenerating the library needs no server restart.
+LEGO_SUBASSEMBLIES_DIR = resolve_subassemblies_dir()
+OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
+
 mcp = FastMCP(
     name="lego-kg-mcp",
     instructions=(
         "Ground LEGO robotics designs against the SPIKE Prime RDF Knowledge Graph "
-        "and SHACL physics/inventory constraints."
+        "and SHACL physics/inventory constraints. To build a whole robot, call list_subassemblies, "
+        "then assemble_and_collide, and fix every entry in its problems list."
     ),
 )
 
@@ -394,6 +417,308 @@ def list_remaining_parts(candidate_turtle: str = "", category: str | None = None
             "remaining": sum(p["remaining_quantity"] for p in parts),
         },
     }
+
+
+# --- sub-assemblies ---------------------------------------------------------------
+
+def load_library() -> dict[str, dict]:
+    """ports.json as {module: {"ldr_file", "ports"}}, failing clearly if it is missing or incomplete."""
+    path = LEGO_SUBASSEMBLIES_DIR / "ports.json"
+    try:
+        library = json.loads(path.read_text())
+    except FileNotFoundError:
+        raise FileNotFoundError(f"{path} not found. Set LEGO_SUBASSEMBLIES_DIR to a "
+                                "lego-subassemblies-ldr checkout.") from None
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path} is not valid JSON: {exc}") from None
+    for name, entry in library.items():
+        if not (LEGO_SUBASSEMBLIES_DIR / entry["ldr_file"]).is_file():
+            raise FileNotFoundError(f"{name}: {LEGO_SUBASSEMBLIES_DIR / entry['ldr_file']} not found.")
+    return library
+
+
+def kit_by_ldraw_id() -> dict[str, URIRef]:
+    return {str(ldraw_id): part for part, ldraw_id in KG.kit.subject_objects(LR.ldrawId)}
+
+
+def connecting_pin() -> tuple[str, str]:
+    """(LDraw id, colour) of the kit's most plentiful two-stud friction pin, which joins two pin holes."""
+    pins = [(int(KG.kit.value(p, LR.inKitQuantity)), str(KG.kit.value(p, LR.ldrawId)),
+             str(KG.kit.value(p, LR.ldrawColorCode))) for p in KG.kit.subjects(RDF.type, LR.FrictionPin)]
+    _, ldraw_id, color = max(p for p in pins if assembler.is_two_stud_pin(p[1]))
+    return ldraw_id, color
+
+
+def pick(options: dict, key: Any, what: str) -> Any:
+    if key not in options:
+        raise assembler.AssemblyError(f"Unknown {what} {key!r}. Choose one of: {', '.join(options)}.")
+    return options[key]
+
+
+def place_modules(base_module: str, attachments: list[dict], library: dict) -> tuple[list, list[dict]]:
+    """The placed modules, base first, and every mated port pair.
+
+    Ports of the new module that land face to face on other free ports are mated too, so one
+    attachment is enough to pin a module at two or more points.
+    """
+    def instantiate(source: str, pose) -> Any:
+        entry = pick(library, source, "module")
+        steps = assembler.read_steps((LEGO_SUBASSEMBLIES_DIR / entry["ldr_file"]).read_text())
+        copies = sum(m.source == source for m in modules)
+        return assembler.Module(
+            name=source if not copies else f"{source}#{copies + 1}", source=source, pose=pose,
+            ports={p["port_name"]: assembler.place_port(p, pose) for p in entry["ports"]},
+            steps=[[part.moved(pose) for part in step] for step in steps])
+
+    modules: list = []  # Read by instantiate() to number repeated modules.
+    modules.append(instantiate(base_module, assembler.IDENTITY))
+    pin_id, pin_color = connecting_pin()
+    matings, occupied = [], set()
+    for n, item in enumerate(attachments, 1):
+        where = f"attachments[{n - 1}]"
+        if not isinstance(item, dict) or (
+                missing := [k for k in ("module", "from_port", "to_module", "to_port") if k not in item]):
+            raise assembler.AssemblyError(
+                f"{where} must be an object with module, from_port, to_module and to_port"
+                + (f"; missing: {', '.join(missing)}." if isinstance(item, dict) else "."))
+        try:
+            roll = float(item.get("roll_deg") or 0.0)
+        except (TypeError, ValueError):
+            roll = math.nan
+        if not math.isfinite(roll):
+            raise assembler.AssemblyError(f"{where}: roll_deg must be a finite number of degrees.")
+        source_ports = {p["port_name"]: p for p in pick(library, item["module"], "module")["ports"]}
+        from_port = pick(source_ports, item["from_port"], f"port on {item['module']}")
+        target = pick({m.name: m for m in modules}, item["to_module"],
+                      "to_module (it must be the base or an earlier attachment)")
+        to_port = pick(target.ports, item["to_port"], f"port on {target.name}")
+        if (target.name, item["to_port"]) in occupied:
+            raise assembler.AssemblyError(
+                f"{where}: {target.name}.{item['to_port']} is already in use. Ports that line up are mated "
+                "automatically, so list each module once; listing it again adds a second copy.")
+        module = instantiate(item["module"], assembler.mating_pose(from_port, to_port, roll))
+        pairs = [(item["from_port"], target, item["to_port"])]
+        pairs += [(own, other, name) for own, port in module.ports.items() for other in modules
+                  for name, facing in other.ports.items()
+                  if own != item["from_port"] and (other.name, name) not in occupied
+                  and assembler.meets(port, facing)]
+        for own, other, name in pairs:
+            families = module.ports[own]["connector_family"], other.ports[name]["connector_family"]
+            pinned = families == ("Pin", "Pin")  # Both are holes, so a separate pin has to join them.
+            if pinned:
+                module.pins.append(assembler.pin_at(other.ports[name], pin_id, pin_color))
+            occupied |= {(module.name, own), (other.name, name)}
+            matings.append({
+                "from": f"{module.name}.{own}", "to": f"{other.name}.{name}",
+                "connector_family": families[0], "target_socket_family": families[1],
+                "requested": (own, other, name) == pairs[0], "connecting_pin": pin_id if pinned else None,
+                "from_part": assembler.part_at_port(module, module.ports[own]),
+                "to_part": assembler.part_at_port(other, other.ports[name]),
+            })
+        modules.append(module)
+    return modules, matings
+
+
+def robot_turtle(name: str, modules: list, matings: list[dict], motor_anchors: list[tuple[str, int]]) -> str:
+    """The assembled robot as an lr:RobotDesign: part totals, mated ports and measured motor mounts."""
+    uris = kit_by_ldraw_id()
+    d = Namespace(f"urn:lego-kg-mcp:design:{quote(name, safe='')}#")
+    g = Graph()
+    for prefix, ns in {"d": d, "lr": LR, "lrdata": LRDATA}.items():
+        g.bind(prefix, ns)
+    robot = d.robot
+    g.add((robot, RDF.type, LR.RobotDesign))
+
+    def node(local: str, cls: URIRef, link: URIRef, **properties) -> URIRef:
+        subject = d[quote(local, safe="")]
+        g.add((subject, RDF.type, cls))
+        g.add((robot, link, subject))
+        for key, value in properties.items():
+            g.add((subject, LR[key], value if isinstance(value, URIRef) else Literal(value)))
+        return subject
+
+    def kit_uri(ldraw_id: str) -> URIRef:  # An unknown part keeps a non-kit URI, so the inventory cap rejects it.
+        return uris.get(ldraw_id, URIRef(f"urn:ldraw:{quote(ldraw_id, safe='')}"))
+
+    usages = {}
+    # Every motor needs its own mount, so motors get one usage each and other parts one per kind.
+    for n, (ldraw_id, anchors) in enumerate(motor_anchors, 1):
+        usage = node(f"motor_{n}", LR.PartUsage, LR.hasPartUsage, usesPart=kit_uri(ldraw_id), usedQuantity=1)
+        node(f"mount_{n}", LR.MotorMount, LR.hasMotorMount, motorUsage=usage, anchorCount=anchors)
+        usages.setdefault(ldraw_id, usage)
+    motors = Counter(ldraw_id for ldraw_id, _ in motor_anchors)
+    for ldraw_id, total in sorted((Counter(p.ldraw_id for m in modules for p in m.parts) - motors).items()):
+        usages[ldraw_id] = node(f"part_{ldraw_id}", LR.PartUsage, LR.hasPartUsage,
+                                usesPart=kit_uri(ldraw_id), usedQuantity=total)
+    for mating in matings:
+        ends = {key: usages[mating[part]] for key, part in (("fromUsage", "from_part"), ("toUsage", "to_part"))
+                if mating[part]}
+        node(f"{mating['from']}--{mating['to']}", LR.PortConnection, LR.hasConnection,
+             connectorFamily=mating["connector_family"], targetSocketFamily=mating["target_socket_family"], **ends)
+    return g.serialize(format="turtle")
+
+
+def write_outputs(filename: str, modules: list, library: dict) -> tuple[Path, Path | None]:
+    """Write the robot with LDraw part ids and, if the library has Studio copies, with Studio's ids."""
+    def steps(module, own: list[list]) -> tuple[str, list[list]]:
+        return module.name, [module.pins, *own] if module.pins else own
+
+    title = f"SPIKE Prime robot: {' + '.join(m.name for m in modules)}"
+    path = OUTPUT_DIR / filename
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_text(assembler.write_ldr(title, filename, (steps(m, m.steps) for m in modules)), newline="\n")
+
+    # BrickLink Studio has its own ids and origins for some parts. The library's StudioCompatible/
+    # copies list the same parts in the same order, which also gives the pin's Studio id.
+    studio_path = OUTPUT_DIR / "StudioCompatible" / filename
+    studio_path.unlink(missing_ok=True)
+    studio_steps, studio_id = {}, {}
+    for module in modules:
+        source = LEGO_SUBASSEMBLIES_DIR / library[module.source]["ldr_file"]
+        copy = source.parent / "StudioCompatible" / source.name
+        if not copy.is_file():
+            return path, None
+        own = [[p.moved(module.pose) for p in step] for step in assembler.read_steps(copy.read_text())]
+        if [len(s) for s in own] != [len(s) for s in module.steps]:
+            return path, None
+        studio_steps[module.name] = own
+        studio_id |= {a.ldraw_id: b.ldraw_id for s, t in zip(module.steps, own) for a, b in zip(s, t)}
+    for module in modules:
+        pins = [assembler.Part(studio_id.get(p.ldraw_id, p.ldraw_id), p.color, p.pose) for p in module.pins]
+        studio_steps[module.name] = [pins, *studio_steps[module.name]] if pins else studio_steps[module.name]
+    studio_path.parent.mkdir(exist_ok=True)
+    studio_path.write_text(assembler.write_ldr(title, filename, studio_steps.items()), newline="\n")
+    return path, studio_path
+
+
+@mcp.tool
+def list_subassemblies() -> dict:
+    """List the pre-built, collision-checked SPIKE Prime sub-assemblies and their attachment ports.
+
+    Use the module and port names with assemble_and_collide. Positions are in LDraw units in the
+    module's own frame (20 LDU = 1 stud, +X right, +Y down, +Z front); axis points out of the port.
+    "Pin" ports are round holes and "Axle" ports are protruding axle ends.
+
+    Returns:
+        {"ok": True, "library_dir": str, "count": int, "subassemblies": [{"name", "title",
+        "ldr_path", "part_count", "unique_parts", "port_count", "ports": [{"port_name",
+        "connector_family", "position_ldu", "axis"}]}]}, or {"ok": False, "error": str}.
+    """
+    try:
+        library = load_library()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    modules = []
+    for name, entry in library.items():
+        path = LEGO_SUBASSEMBLIES_DIR / entry["ldr_file"]
+        lines = path.read_text().splitlines()
+        parts = [line.split()[14] for line in lines if line.startswith("1 ")]
+        modules.append({
+            "name": name,
+            "title": lines[0].removeprefix("0 "),
+            "ldr_path": str(path),
+            "part_count": len(parts),
+            "unique_parts": len(set(parts)),
+            "port_count": len(entry["ports"]),
+            "ports": [{k: p[k] for k in ("port_name", "connector_family", "position_ldu", "axis")}
+                      for p in entry["ports"]],
+        })
+    return {"ok": True, "library_dir": str(LEGO_SUBASSEMBLIES_DIR), "count": len(modules),
+            "subassemblies": modules}
+
+
+@mcp.tool
+def assemble_and_collide(base_module: str, attachments: list[dict],
+                         output_filename: str = "assembled_robot.ldr",
+                         run_gravity_check: bool = True) -> dict:
+    """Snap sub-assemblies together by their ports and check the whole robot.
+
+    Each attached module is moved so that from_port meets to_port face to face (same position,
+    opposite axes). Any other ports that line up are mated too, and a connecting friction pin is
+    added at every pair of Pin ports and counted against the kit. The combined robot is then
+    checked for kit inventory, hub ports, connector families and motor mounts (SHACL), for
+    interpenetrating parts (BrickNet) and for tipping or falling apart (PyBullet), and written
+    as a multi-step LDraw file. Call list_subassemblies first for module and port names.
+
+    Args:
+        base_module: Module that fixes the robot's frame, e.g. "DriveBase_2Wheel".
+        attachments: Modules to add, in order, each {"module": str, "from_port": str (on module),
+            "to_module": str (the base or an earlier attachment), "to_port": str,
+            "roll_deg": float (optional, default 0, right-handed about to_port's axis)}. List each
+            module once; a repeated module is a second copy, named "<module>#2".
+        output_filename: Plain file name ending in .ldr, written to the server's outputs/ folder.
+        run_gravity_check: Whether to simulate two seconds of gravity on a ground plane.
+
+    Returns:
+        {"ok": bool, "shacl": validate_design_shacl result, "collision_count": int | None,
+        "collisions": [{"part_a", "part_b", "penetration_ldu"}], "stability": {"checked",
+        "stable", "message", ...}, "ldr_path": str | None, "studio_ldr_path": str | None (same
+        robot with BrickLink Studio's part ids), "connections": [mated port pairs],
+        "problems": [every reason ok is false], "warnings": [str]}. The file is written even when
+        checks fail, so the problem can be looked at. If the request itself is invalid, nothing is
+        written and shacl has one "AssemblyRequestError" violation.
+    """
+    def rejected(message: str) -> dict:
+        return {"ok": False, "shacl": failed_validation("AssemblyRequestError", message),
+                "collision_count": None, "collisions": [],
+                "stability": {"checked": False, "stable": None, "message": "Not assembled."},
+                "ldr_path": None, "studio_ldr_path": None, "connections": [],
+                "problems": [message], "warnings": []}
+
+    if assembler is None:
+        return rejected(f"assemble_and_collide needs bricknet and brickagent in the server's Python "
+                        f"environment ({ASSEMBLER_MISSING}).")
+    if not re.fullmatch(r"[A-Za-z0-9][\w. -]*\.ldr", output_filename, re.ASCII):
+        return rejected(f"output_filename {output_filename!r} must be a plain file name ending in .ldr.")
+    try:
+        library = load_library()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return rejected(f"{type(exc).__name__}: {exc}")
+    try:
+        modules, matings = place_modules(base_module, attachments, library)
+    except (assembler.AssemblyError, OSError) as exc:
+        return rejected(str(exc))
+
+    bodies, unchecked = assembler.to_bodies(modules)
+    graph = assembler.joint_graph(bodies)
+    uris = kit_by_ldraw_id()
+    motors = [(b.part.ldraw_id, assembler.anchor_count(bodies, graph, i)) for i, b in enumerate(bodies)
+              if b.part.ldraw_id in uris
+              and "Motor" in class_chain(KG.kit.value(uris[b.part.ldraw_id], RDF.type))]
+    shacl = validate_design_shacl(
+        robot_turtle(output_filename.removesuffix(".ldr"), modules, matings, motors))
+    collisions = assembler.find_collisions(bodies)
+    loose = assembler.loose_modules(modules, bodies, graph)
+
+    problems = [v["message"] for v in shacl["violations"]]
+    problems += [f"{c['part_a']['module']} {c['part_a']['ldraw_id']} overlaps {c['part_b']['module']} "
+                 f"{c['part_b']['ldraw_id']} by {c['penetration_ldu']} LDU." for c in collisions]
+    problems += [f"No collider for {u['ldraw_id']} in {u['module']}, so it was not checked." for u in unchecked]
+    problems += [f"{name} is not joined to the rest of the robot." for name in loose]
+    stability = {"checked": False, "stable": None, "message": "Gravity check not requested."}
+    warnings = []
+    if run_gravity_check and collisions:
+        stability["message"] = "Not simulated: resolve the collisions first."
+    elif run_gravity_check:
+        stability = assembler.settle(modules, bodies, graph)
+        if not stability["stable"]:
+            problems.append(stability["message"])
+        margin = stability["support_margin_ldu"]
+        if stability["stable"] and margin is not None and margin < assembler.NARROW_MARGIN:
+            warnings.append(f"Close to tipping: the centre of mass is only {margin} LDU inside the ground contacts.")
+        lifted = stability["ground_clearance_ldu"].get(modules[0].name, 0)
+        if lifted > assembler.GROUND_TOLERANCE:
+            warnings.append(f"{modules[0].name} is {lifted} LDU off the ground: an attached module reaches "
+                            "lower. Mount it higher.")
+    for module in modules[1:]:
+        if len(module.pins) == 1:
+            warnings.append(f"{module.name} is held by a single pin and can swivel. Mate two or more ports.")
+
+    path, studio_path = write_outputs(output_filename, modules, library)
+    return {"ok": not problems, "shacl": shacl, "collision_count": len(collisions), "collisions": collisions,
+            "stability": stability, "ldr_path": str(path),
+            "studio_ldr_path": str(studio_path) if studio_path else None,
+            "connections": matings, "problems": problems, "warnings": warnings}
 
 
 if __name__ == "__main__":
