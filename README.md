@@ -12,7 +12,7 @@ It lets an LLM ground a robot design in real parts and real physics: look parts 
 | `validate_design_shacl(candidate_turtle)` | Validates a Turtle `lr:RobotDesign` with pySHACL against `constraints.shacl.ttl`: inventory caps, 6 hub ports, connector/socket families, gear-mesh centre distance, two-point motor mounts, symmetric drive wheels. | `{conforms, violation_count, violations: [{source_shape, focus_node, result_path, value_node, message}], report_text}` |
 | `list_remaining_parts(candidate_turtle="", category=None)` | Kit inventory with `in_kit` / `used` / `remaining` per part, over-allocation flags, and an optional robotics-class filter (`Motor`, `Sensor`, `Transmission`, `KinematicLink`, `JointConnector`, …). | `{total_unique_parts, category, parts, over_allocated_parts, unknown_parts, totals}` |
 | `list_subassemblies()` | The pre-built modules with their `.ldr` paths, part counts and attachment ports. | `{ok, library_dir, count, subassemblies: [{name, title, ldr_path, part_count, unique_parts, port_count, ports}]}` |
-| `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, connections, problems, warnings}` |
+| `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, simstudio_ldr_path, connections, problems, warnings}` |
 
 Bad input comes back as data, not exceptions: SPARQL errors as `ok: false`, Turtle errors as a `TurtleSyntaxError` violation, a design with no `lr:RobotDesign` as `MissingRobotDesign`, a design that tries to assert kit facts (e.g. its own `lr:inKitQuantity`) as `KitGraphOverride`, and an assembly request with an unknown module, port or file name as `AssemblyRequestError`.
 
@@ -41,6 +41,7 @@ With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the s
 |---|---|---|
 | `LEGO_KG_DIR` | `../lego-robotics-kg` | Ontology, kit graph and shapes, read once at startup |
 | `LEGO_SUBASSEMBLIES_DIR` | `../lego-subassemblies-ldr` | `ports.json` and module files, read on every call |
+| `LDRAW_DIR` | `~/.ldraw` | LDraw parts library (the folder with `parts/`), for the SimStudio copies. Without it, `simstudio_ldr_path` is null |
 
 Both defaults are relative to `server.py`, so the MCP client's working directory does not matter. The server reads `ontology/robotics_ontology.ttl`, `data/spike_prime_45678.ttl` and `ontology/constraints.shacl.ttl` from `$LEGO_KG_DIR`. It refuses to start if any file is missing.
 
@@ -74,7 +75,7 @@ assemble_and_collide(
 3. **SHACL.** All parts, connecting pins included, go through `validate_design_shacl` with one `lr:PortConnection` per mated pair and the motor anchor counts measured from the model. Gear meshes and drive wheels are not declared here; the library's own tests cover them.
 4. **Collisions.** BrickNet's convex colliders report each overlapping pair and its depth. Overlaps up to 1 LDU are tolerated, which covers pins and axles seated in their holes.
 5. **Gravity.** PyBullet drops the robot on a ground plane for two seconds. `support_margin_ldu` is how far the centre of mass lies inside the ground contacts; a negative value means it tips.
-6. **Output.** `outputs/<output_filename>` has a `0 STEP` after every building step and between modules. Open `outputs/StudioCompatible/<output_filename>` in BrickLink Studio: it is the same robot with Studio's part ids.
+6. **Output.** `outputs/<output_filename>` has a `0 STEP` after every building step and between modules. Open `outputs/StudioCompatible/<output_filename>` in BrickLink Studio: it is the same robot with Studio's part ids. Import `outputs/<name>_simstudio.ldr` into SimStudio's physics simulator: it has no cables (LDraw's are rigid), and each motor is split into a body and a drive hub that can turn.
 
 `ok` is true only if every check passes, and `problems` lists each reason when it is not. The files are written either way, so a failed robot can be inspected.
 
@@ -90,12 +91,14 @@ With the current library, on `DriveBase_2Wheel`:
 | `SimpleGrabber` on `front_hub_upper_*`, or `RackPinionLift` on `front_hub_lower_*` | Tips forward: the centre of mass is up to 2 LDU past the wheels |
 | `SimpleGrabber` `rear_lower_*` on `front_hub_middle_*` | Passes: the grabber rests on the ground |
 
+For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_critique_log.md): a rover rejected by the checks, fixed, then improved after looking at a Blender render.
+
 ### What the checks do not cover
 
 - **Joint strength.** Joined parts count as one rigid body, so the gravity check finds tipping and loose parts, not joints that would bend or pull out.
 - **Motion.** Modules are checked in the pose they are drawn in, not over the stroke of a lift or grabber, and not while driving or carrying a load.
 - **Exact weight.** The hub with battery, motors and Color Sensor use BrickLink catalogue weights; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
-- **Cables.** They are in the drawings but not in the collision check.
+- **Cables.** They are in the drawings but not in the collision check. Render the robot and look: LDraw draws them in one fixed shape, and a motor needs room for its cable to turn.
 
 ## Register with Claude Code
 

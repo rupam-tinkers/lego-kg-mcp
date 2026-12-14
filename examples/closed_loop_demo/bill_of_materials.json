@@ -1,0 +1,269 @@
+{
+  "model": "competition_rover_v3.ldr",
+  "library": "~/.ldraw",
+  "rows": [
+    {
+      "part": "14720.dat",
+      "description": "Technic Beam  5 x  3 H-shaped",
+      "in_library": true,
+      "color_code": 71,
+      "color_name": "Light_Bluish_Grey",
+      "color_rgb": "#969696",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "23948.dat",
+      "description": "Technic Axle 11",
+      "in_library": true,
+      "color_code": 14,
+      "color_name": "Yellow",
+      "color_rgb": "#FAC80A",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "32054.dat",
+      "description": "Technic Pin Long with Stop Bush",
+      "in_library": true,
+      "color_code": 71,
+      "color_name": "Light_Bluish_Grey",
+      "color_rgb": "#969696",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "32062.dat",
+      "description": "Technic Axle  2 Notched",
+      "in_library": true,
+      "color_code": 4,
+      "color_name": "Red",
+      "color_rgb": "#B40000",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "32073.dat",
+      "description": "Technic Axle  5",
+      "in_library": true,
+      "color_code": 71,
+      "color_name": "Light_Bluish_Grey",
+      "color_rgb": "#969696",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "32270.dat",
+      "description": "Technic Gear 12 Tooth Double Bevel",
+      "in_library": true,
+      "color_code": 0,
+      "color_name": "Black",
+      "color_rgb": "#1B2A34",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "32316.dat",
+      "description": "Technic Beam  5",
+      "in_library": true,
+      "color_code": 26,
+      "color_name": "Magenta",
+      "color_rgb": "#901F76",
+      "color_known": true,
+      "quantity": 5
+    },
+    {
+      "part": "32523.dat",
+      "description": "Technic Beam  3",
+      "in_library": true,
+      "color_code": 14,
+      "color_name": "Yellow",
+      "color_rgb": "#FAC80A",
+      "color_known": true,
+      "quantity": 3
+    },
+    {
+      "part": "32525.dat",
+      "description": "Technic Beam 11",
+      "in_library": true,
+      "color_code": 26,
+      "color_name": "Magenta",
+      "color_rgb": "#901F76",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "3713.dat",
+      "description": "Technic Bush with Two Flanges",
+      "in_library": true,
+      "color_code": 71,
+      "color_name": "Light_Bluish_Grey",
+      "color_rgb": "#969696",
+      "color_known": true,
+      "quantity": 6
+    },
+    {
+      "part": "37308c01.dat",
+      "description": "Electric Powered Up Colour Sensor with Coiled Cable",
+      "in_library": true,
+      "color_code": 15,
+      "color_name": "White",
+      "color_rgb": "#F4F4F4",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "3749.dat",
+      "description": "Technic Axle Pin",
+      "in_library": true,
+      "color_code": 19,
+      "color_name": "Tan",
+      "color_rgb": "#D7BA8C",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "39367p01.dat",
+      "description": "Wheel 14 x 48 with 4 Spokes with Integral Medium Azure Tyre",
+      "in_library": true,
+      "color_code": 0,
+      "color_name": "Black",
+      "color_rgb": "#1B2A34",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "39370.dat",
+      "description": "Technic Beam  5 x  3 H-shaped with Ball Socket",
+      "in_library": true,
+      "color_code": 322,
+      "color_name": "Medium_Azure",
+      "color_rgb": "#68C3E2",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "39793.dat",
+      "description": "Technic Connector Block  3 x  3 with  9 Perpendicular Holes",
+      "in_library": true,
+      "color_code": 26,
+      "color_name": "Magenta",
+      "color_rgb": "#901F76",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "39794.dat",
+      "description": "Technic Beam 11 x  7 with Open Center  9 x  5",
+      "in_library": true,
+      "color_code": 26,
+      "color_name": "Magenta",
+      "color_rgb": "#901F76",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "40490.dat",
+      "description": "Technic Beam  9",
+      "in_library": true,
+      "color_code": 0,
+      "color_name": "Black",
+      "color_rgb": "#1B2A34",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "45601.dat",
+      "description": "Electric Powered Up 6 Port Hub with Yellow Bottom without Rechargeable Battery",
+      "in_library": true,
+      "color_code": 15,
+      "color_name": "White",
+      "color_rgb": "#F4F4F4",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "48989.dat",
+      "description": "Technic Cross Block 1 x 3 (Pin/Pin/Pin) with 4 Pins",
+      "in_library": true,
+      "color_code": 71,
+      "color_name": "Light_Bluish_Grey",
+      "color_rgb": "#969696",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "52629.dat",
+      "description": "Technic Ball 19mm for Ball Castor",
+      "in_library": true,
+      "color_code": 15,
+      "color_name": "White",
+      "color_rgb": "#F4F4F4",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "54675c01.dat",
+      "description": "Electric Powered Up Large Angular Motor with Medium Azure Back with Coiled Cable",
+      "in_library": true,
+      "color_code": 15,
+      "color_name": "White",
+      "color_rgb": "#F4F4F4",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "54696p01c01.dat",
+      "description": "Electric Powered Up Medium Angular Motor with Medium Azure Back and Hub with Coiled Cable",
+      "in_library": true,
+      "color_code": 15,
+      "color_name": "White",
+      "color_rgb": "#F4F4F4",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "61332.dat",
+      "description": "Technic Pin with Friction Type 2",
+      "in_library": true,
+      "color_code": 0,
+      "color_name": "Black",
+      "color_rgb": "#1B2A34",
+      "color_known": true,
+      "quantity": 33
+    },
+    {
+      "part": "64179.dat",
+      "description": "Technic Beam  7 x  5 with Open Center  5 x  3",
+      "in_library": true,
+      "color_code": 0,
+      "color_name": "Black",
+      "color_rgb": "#1B2A34",
+      "color_known": true,
+      "quantity": 2
+    },
+    {
+      "part": "64781.dat",
+      "description": "Technic Gear Rack  1 x 13 with Pegholes and Axleholes",
+      "in_library": true,
+      "color_code": 0,
+      "color_name": "Black",
+      "color_rgb": "#1B2A34",
+      "color_known": true,
+      "quantity": 1
+    },
+    {
+      "part": "6558.dat",
+      "description": "Technic Pin Long with Friction and Slot",
+      "in_library": true,
+      "color_code": 1,
+      "color_name": "Blue",
+      "color_rgb": "#1E5AA8",
+      "color_known": true,
+      "quantity": 14
+    }
+  ],
+  "total_parts": 90,
+  "unknown_color_codes": [],
+  "parts_not_in_library": []
+}

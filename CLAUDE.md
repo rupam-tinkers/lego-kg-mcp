@@ -6,12 +6,13 @@ Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics design
 - `validate_design_shacl` — pySHACL validation of a candidate `:RobotDesign` against `ontology/constraints.shacl.ttl`, returning structured violations.
 - `list_remaining_parts` — kit inventory (94 unique parts, 524 pieces), optionally net of a candidate design.
 - `list_subassemblies` — the library's modules, part counts and attachment ports from `ports.json`.
-- `assemble_and_collide` — mates modules by port, runs whole-robot SHACL, BrickNet collision and PyBullet gravity checks, and writes `outputs/<name>.ldr` plus a BrickLink Studio copy in `outputs/StudioCompatible/`.
+- `assemble_and_collide` — mates modules by port, runs whole-robot SHACL, BrickNet collision and PyBullet gravity checks, and writes `outputs/<name>.ldr` plus a BrickLink Studio copy in `outputs/StudioCompatible/` and a cable-free `outputs/<name>_simstudio.ldr` for SimStudio's physics (needs the LDraw library, `$LDRAW_DIR`, default `~/.ldraw`).
 
 ## Layout & Knowledge Graph Location
 - `server.py` — FastMCP server: all tools, RDF and file access. Loads the three KG files once at startup and fails with a clear error if any is missing.
 - `assembler.py` — port-mating math, LDraw read/write, collisions, joint graph and gravity check. No RDF. Needs `bricknet` + `brickagent`; `server.py` sets `assembler = None` without them and the other four tools keep working.
 - `outputs/` — generated robots (git-ignored).
+- `examples/` — saved agent runs: `shacl_repair_demo/` (SHACL repair) and `closed_loop_demo/` (assemble, render, critique). They are records of real tool output; do not edit the reports by hand.
 - `fastmcp.json` — FastMCP run/install config (stdio, uv project environment).
 - `tests/test_mcp_server.py` — in-memory `fastmcp.Client` tests for the KG tools; `tests/test_assembler.py` — library, assembly and stdio tests.
 - The KG checkout is `$LEGO_KG_DIR`, defaulting to the sibling `../lego-robotics-kg` (resolved from `server.py`, not the working directory). Never copy KG files into this repo.
@@ -36,9 +37,10 @@ Prefixes (auto-injected into SPARQL and candidate Turtle when undeclared): `lr:`
 7. **`ok` means every check passed:** anything that makes a robot unbuildable goes in `problems`; advice goes in `warnings`. Unchecked is `None`, never `0` or `True`.
 8. **Collider and mass tables:** `COLLIDER_BODY` maps kit parts whose LDraw file includes a cable to BrickNet's rigid body, and `MASS_GRAMS` gives real weights for electronics, which BrickNet models as hollow shells. A new motor, sensor or hub in the library needs an entry in both where it applies.
 9. **Verified robot:** `DriveBase_2Wheel` + `ColorSensorMount` (front) + `RackPinionLift` (rear) passes everything. `ColorSensorMount` + `SimpleGrabber` exceeds the kit and collides.
+10. **Look at the render before calling a robot done:** cables are not collision-checked. Prefer `rear_hub_upper_*` for the lift, which leaves 3 studs for its motor cable.
 
 ## Common Commands
 - Run tests: `/opt/homebrew/Caskroom/miniconda/base/envs/lego-ai/bin/pytest` (`uv run pytest` skips the assembly tests)
 - Run the server (stdio): `/opt/homebrew/Caskroom/miniconda/base/envs/lego-ai/bin/python server.py`, or without assembly `uv run fastmcp run fastmcp.json`
 - List / call tools over stdio: `uv run fastmcp list server.py`, `uv run fastmcp call server.py query_kg_sparql sparql_query='ASK { ?h a lr:ControllerHub }'`
-- Point at other checkouts: set `LEGO_KG_DIR` and `LEGO_SUBASSEMBLIES_DIR`
+- Point at other checkouts: set `LEGO_KG_DIR`, `LEGO_SUBASSEMBLIES_DIR` and `LDRAW_DIR`

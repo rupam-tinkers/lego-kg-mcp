@@ -1,0 +1,117 @@
+{
+  "tool": "assemble_and_collide",
+  "request": {
+    "base_module": "DriveBase_2Wheel",
+    "attachments": [
+      {
+        "module": "ColorSensorMount",
+        "from_port": "rear_mount_left",
+        "to_module": "DriveBase_2Wheel",
+        "to_port": "front_frame_left"
+      },
+      {
+        "module": "RackPinionLift",
+        "from_port": "rear_lower_left",
+        "to_module": "DriveBase_2Wheel",
+        "to_port": "front_hub_upper_left"
+      }
+    ],
+    "output_filename": "competition_rover_front_lift.ldr",
+    "run_gravity_check": true
+  },
+  "response": {
+    "ok": false,
+    "shacl": {
+      "conforms": true,
+      "violation_count": 0,
+      "violations": [],
+      "report_text": "Validation Report\nConforms: True\n"
+    },
+    "collision_count": 0,
+    "collisions": [],
+    "stability": {
+      "checked": true,
+      "stable": false,
+      "message": "The robot tips over: its centre of mass (x=0, z=89 LDU) is not over the ground contacts. Move heavy modules to the other side or add a counterweight.",
+      "max_displacement_ldu": 4.856,
+      "displacement_limit_ldu": 4,
+      "simulated_seconds": 2,
+      "rigid_bodies": 1,
+      "unstable_modules": [
+        "ColorSensorMount",
+        "DriveBase_2Wheel",
+        "RackPinionLift"
+      ],
+      "mass_g": 426.4,
+      "center_of_mass_ldu": [
+        0.2,
+        -143.5,
+        88.6
+      ],
+      "support_margin_ldu": -8.6,
+      "ground_clearance_ldu": {
+        "DriveBase_2Wheel": 0,
+        "ColorSensorMount": 21,
+        "RackPinionLift": 100
+      }
+    },
+    "ldr_path": "outputs/competition_rover_front_lift.ldr",
+    "studio_ldr_path": "outputs/StudioCompatible/competition_rover_front_lift.ldr",
+    "connections": [
+      {
+        "from": "ColorSensorMount.rear_mount_left",
+        "to": "DriveBase_2Wheel.front_frame_left",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": true,
+        "connecting_pin": "61332",
+        "from_part": "32316",
+        "to_part": "39794"
+      },
+      {
+        "from": "ColorSensorMount.rear_mount_center",
+        "to": "DriveBase_2Wheel.front_frame_center",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": false,
+        "connecting_pin": "61332",
+        "from_part": "32316",
+        "to_part": "39794"
+      },
+      {
+        "from": "ColorSensorMount.rear_mount_right",
+        "to": "DriveBase_2Wheel.front_frame_right",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": false,
+        "connecting_pin": "61332",
+        "from_part": "32316",
+        "to_part": "39794"
+      },
+      {
+        "from": "RackPinionLift.rear_lower_left",
+        "to": "DriveBase_2Wheel.front_hub_upper_left",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": true,
+        "connecting_pin": "61332",
+        "from_part": "54675c01",
+        "to_part": "45601"
+      },
+      {
+        "from": "RackPinionLift.rear_lower_right",
+        "to": "DriveBase_2Wheel.front_hub_upper_right",
+        "connector_family": "Pin",
+        "target_socket_family": "Pin",
+        "requested": false,
+        "connecting_pin": "61332",
+        "from_part": "54675c01",
+        "to_part": "45601"
+      }
+    ],
+    "problems": [
+      "The robot tips over: its centre of mass (x=0, z=89 LDU) is not over the ground contacts. Move heavy modules to the other side or add a counterweight."
+    ],
+    "warnings": []
+  }
+}

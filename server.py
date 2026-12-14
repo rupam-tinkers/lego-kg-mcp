@@ -10,7 +10,8 @@ lego-robotics-kg repository and two over the lego-subassemblies-ldr library:
 * assemble_and_collide  snap modules together, then check SHACL, collisions and gravity
 
 The checkouts are located via the LEGO_KG_DIR and LEGO_SUBASSEMBLIES_DIR environment
-variables, defaulting to sibling directories named after the repositories.
+variables, defaulting to sibling directories named after the repositories. LDRAW_DIR
+(default ~/.ldraw) is the LDraw parts library, only needed for the SimStudio copies.
 assemble_and_collide also needs bricknet and brickagent (assembler.py); without them the
 other four tools still work.
 
@@ -133,6 +134,7 @@ def resolve_subassemblies_dir() -> Path:
 
 # Read on every call, so regenerating the library needs no server restart.
 LEGO_SUBASSEMBLIES_DIR = resolve_subassemblies_dir()
+LDRAW_DIR = Path(os.environ.get("LDRAW_DIR", "~/.ldraw")).expanduser()
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
 
 mcp = FastMCP(
@@ -558,6 +560,18 @@ def robot_turtle(name: str, modules: list, matings: list[dict], motor_anchors: l
     return g.serialize(format="turtle")
 
 
+def write_simstudio(path: Path) -> Path | None:
+    """Write a copy of the robot for SimStudio's physics as <name>_simstudio.ldr, next to the original.
+    Splitting motors needs the LDraw parts library; without it there is no copy."""
+    copy = path.with_name(f"{path.stem}_simstudio.ldr")
+    copy.unlink(missing_ok=True)
+    if not (LDRAW_DIR / "parts").is_dir():
+        return None
+    text = assembler.flatten_for_simstudio(path.read_text(), LDRAW_DIR)
+    copy.write_text(text.replace(f"0 Name: {path.name}", f"0 Name: {copy.name}", 1), newline="\n")
+    return copy
+
+
 def write_outputs(filename: str, modules: list, library: dict) -> tuple[Path, Path | None]:
     """Write the robot with LDraw part ids and, if the library has Studio copies, with Studio's ids."""
     def steps(module, own: list[list]) -> tuple[str, list[list]]:
@@ -653,7 +667,9 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
         {"ok": bool, "shacl": validate_design_shacl result, "collision_count": int | None,
         "collisions": [{"part_a", "part_b", "penetration_ldu"}], "stability": {"checked",
         "stable", "message", ...}, "ldr_path": str | None, "studio_ldr_path": str | None (same
-        robot with BrickLink Studio's part ids), "connections": [mated port pairs],
+        robot with BrickLink Studio's part ids), "simstudio_ldr_path": str | None (same robot for
+        SimStudio's physics: cables removed, motor drive hubs as separate parts), "connections":
+        [mated port pairs],
         "problems": [every reason ok is false], "warnings": [str]}. The file is written even when
         checks fail, so the problem can be looked at. If the request itself is invalid, nothing is
         written and shacl has one "AssemblyRequestError" violation.
@@ -662,7 +678,7 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
         return {"ok": False, "shacl": failed_validation("AssemblyRequestError", message),
                 "collision_count": None, "collisions": [],
                 "stability": {"checked": False, "stable": None, "message": "Not assembled."},
-                "ldr_path": None, "studio_ldr_path": None, "connections": [],
+                "ldr_path": None, "studio_ldr_path": None, "simstudio_ldr_path": None, "connections": [],
                 "problems": [message], "warnings": []}
 
     if assembler is None:
@@ -715,9 +731,11 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
             warnings.append(f"{module.name} is held by a single pin and can swivel. Mate two or more ports.")
 
     path, studio_path = write_outputs(output_filename, modules, library)
+    simstudio_path = write_simstudio(path)
     return {"ok": not problems, "shacl": shacl, "collision_count": len(collisions), "collisions": collisions,
             "stability": stability, "ldr_path": str(path),
             "studio_ldr_path": str(studio_path) if studio_path else None,
+            "simstudio_ldr_path": str(simstudio_path) if simstudio_path else None,
             "connections": matings, "problems": problems, "warnings": warnings}
 
 
