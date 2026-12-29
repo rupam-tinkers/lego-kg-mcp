@@ -93,7 +93,7 @@ Neither side is enough alone. The picture made v1 look buildable, and the checks
 
 ## What was not checked
 
-- **A real build.** Everything here is simulated.
+- **A real build.** Everything here is simulated. The rover has since been built from a real kit, and it drives and lifts: see the [physical audit](https://github.com/rupam-tinkers/lego-robotics-kg/blob/main/docs/physical_audit_v3.md).
 - **Joint strength.** The gravity check treats joined parts as one solid piece.
 - **The lift under load.** Separately from the tools above, the carriage was moved through its full travel (40 LDU up and down) and hit nothing on v2 or v3. Nothing was tested with a payload.
 
