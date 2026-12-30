@@ -29,7 +29,7 @@ Prefixes (auto-injected into SPARQL and candidate Turtle when undeclared): `lr:`
 
 ## Engineering Rules & Guardrails
 1. **Never hardcode LEGO part IDs:** design recommendations and `.ldr` generation must query the KG first and keep used counts `<= :inKitQuantity` (`list_remaining_parts`, `validate_design_shacl`).
-2. **The KG is read-only:** `query_kg_sparql` rejects SPARQL Update operations and `SERVICE`; `validate_design_shacl` rejects candidates that assert kit-catalogue facts (`:inKitQuantity`, `:hasToothCount`, …), schema axioms, or triples about `lr:`/`lrdata:` subjects (`KitGraphOverride`). Keep these guards when adding tools.
+2. **The KG is read-only:** `query_kg_sparql` rejects SPARQL Update operations and `SERVICE`; `validate_design_shacl` rejects candidates that assert kit-catalogue facts (`:inKitQuantity`, `:hasToothCount`, hub profiles, …), `:inventoryMode`, schema axioms, or triples about `lr:`/`lrdata:` subjects (`KitGraphOverride`). Keep these guards when adding tools.
 3. **Structured, deterministic results:** tools return plain `dict`s with stable key sets and sorted lists so an LLM can self-correct; report bad input as data (`ok: false`, `TurtleSyntaxError`), not exceptions.
 4. **LDraw conventions:** `:ldrawId` values are bare IDs; append `.dat` when emitting LDraw lines; grid spacing `20 LDU = 1 stud`; `.ldr` files include `0 STEP` markers for BrickLink Studio.
 5. **Schema changes belong upstream:** ontology/SHACL edits go to lego-robotics-kg (additive only), then re-run this repo's tests.
