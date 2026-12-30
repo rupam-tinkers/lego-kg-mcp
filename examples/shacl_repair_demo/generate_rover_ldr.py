@@ -179,6 +179,7 @@ async def main() -> None:
               for u in design.subjects(RDF.type, LR.PartUsage)}
 
     async with Client(SERVER) as client:
+        await call(client, "load_inventory", mode="single_kit", kit_ids=["45678-1"])
         report = await call(client, "validate_design_shacl", candidate_turtle=turtle)
         assert report["conforms"], f"design does not conform: {report['violation_count']} violation(s)"
         values = " ".join(f"<{uri}>" for uri in sorted({uri for uri, _ in usages.values()}))

@@ -16,8 +16,8 @@ variables, defaulting to sibling directories named after the repositories. LDRAW
 assemble_and_collide also needs bricknet and brickagent (assembler.py); without them the
 other five tools still work.
 
-The chosen inventory lives in this process: one server serves one builder, and a restart goes back
-to SPIKE Prime 45678-1.
+The server starts without an inventory, and the tools that need one say so. The choice lives in this
+process: one server serves one builder, and a restart forgets it.
 
     python server.py                 # stdio
 """
@@ -39,7 +39,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 from rdflib.plugins.sparql import prepareQuery
 
-from inventory import COMBINED, KIT_DATA, LR, MODES, Catalogue, Inventory, InventoryError, read_kits
+from inventory import COMBINED, KIT_DATA, LR, MODES, Catalogue, Inventory, InventoryError, local_name, read_kits, read_parts_file
 
 try:
     import assembler
@@ -63,7 +63,6 @@ FIXED_PREFIXES = {
 
 ONTOLOGY_FILE = Path("ontology") / "robotics_ontology.ttl"
 DATA_DIR = Path("data")
-DEFAULT_KIT = "45678-1"
 SHAPES_FILE = Path("ontology") / "constraints.shacl.ttl"
 
 # SPARQL Update operations, plus SERVICE (federated queries would reach the network).
@@ -127,9 +126,8 @@ def load_kg(kg_dir: Path) -> KnowledgeGraph:
         except Exception as exc:
             raise RuntimeError(f"lego-kg-mcp cannot start: {path} is not valid Turtle: {exc}") from exc
     kits = read_kits(kg_dir / DATA_DIR)
-    if DEFAULT_KIT not in {k.kit_id for k in kits}:
-        raise FileNotFoundError(f"lego-kg-mcp cannot start: no kit file for {DEFAULT_KIT} in "
-                                f"{kg_dir / DATA_DIR}. {hint}")
+    if not kits:
+        raise FileNotFoundError(f"lego-kg-mcp cannot start: no kit file in {kg_dir / DATA_DIR}. {hint}")
     return KnowledgeGraph(kg_dir, *graphs, Catalogue(kits))
 
 
@@ -143,7 +141,7 @@ def activate(inventory: Inventory) -> Active:
 
 
 KG = load_kg(resolve_kg_dir())
-ACTIVE = activate(KG.catalogue.load("single_kit", [DEFAULT_KIT]))
+ACTIVE: Active | None = None  # Until load_inventory is called.
 
 
 def resolve_subassemblies_dir() -> Path:
@@ -160,9 +158,9 @@ mcp = FastMCP(
     name="lego-kg-mcp",
     instructions=(
         "Ground LEGO robotics designs against an RDF Knowledge Graph of LEGO sets "
-        "and SHACL physics/inventory constraints. First call load_inventory with the LEGO set or sets "
-        "the user has, or with unlimited if any part is allowed; until then the parts are those of "
-        "SPIKE Prime 45678-1. To build a whole robot, call list_subassemblies, "
+        "and SHACL physics/inventory constraints. Never assume a LEGO set: before designing, ask the user "
+        "which LEGO set or sets they have, whether they have loose parts too, or whether any part is "
+        "allowed. Then call load_inventory; the other tools need it. To build a whole robot, call list_subassemblies, "
         "then assemble_and_collide, and fix every entry in its problems list."
     ),
 )
@@ -171,7 +169,18 @@ mcp = FastMCP(
 # --- helpers ----------------------------------------------------------------------
 
 def prefixes() -> dict[str, str]:
-    return {**FIXED_PREFIXES, "lrdata": ACTIVE.inventory.namespace}
+    return {**FIXED_PREFIXES, "lrdata": ACTIVE.inventory.namespace if ACTIVE else str(COMBINED)}
+
+
+def inventory_in_use() -> dict | None:
+    return ACTIVE.inventory.describe() if ACTIVE else None
+
+
+def no_inventory() -> str:
+    sets = ", ".join(k.name for k in KG.catalogue.kits.values())
+    return ("No LEGO set is chosen yet. Do not guess: ask the user which LEGO set or sets they have, whether "
+            f"they have loose parts too, or whether any part is allowed. Sets with data: {sets}. "
+            "Then call load_inventory.")
 
 
 def to_json(term: Any) -> Any:
@@ -224,7 +233,7 @@ def violation(source_shape: str, message: str, focus_node: str | None = None) ->
 
 
 def failed_validation(source_shape: str, message: str) -> dict:
-    return {"conforms": False, "violation_count": 1, "inventory": ACTIVE.inventory.describe(),
+    return {"conforms": False, "violation_count": 1, "inventory": inventory_in_use(),
             "violations": [violation(source_shape, message)], "report_text": message}
 
 
@@ -254,7 +263,7 @@ def load_inventory(mode: str | None = None, kit_ids: list[str] | None = None,
     """Choose which LEGO parts the designs may use. Call this before designing.
 
     Ask the user which LEGO sets they have, or whether any part is allowed, instead of guessing.
-    Every other tool then uses these parts, until the next call or a server restart. Without a
+    The other tools need this choice and use it until the next call or a server restart. Without a
     mode nothing changes, and the answer shows the inventory in use and the sets that have data.
 
     After a change, lrdata: stands for the new inventory, so lrdata:part_<num> always means a part
@@ -275,7 +284,7 @@ def load_inventory(mode: str | None = None, kit_ids: list[str] | None = None,
         {"ok": True, "inventory": {"mode", "name", "kit_ids", "parts_file", "extra_parts"},
         "unique_parts": int, "pieces": int | None (None when unlimited), "unrecognised_parts":
         {part number: quantity}, "available_kits": [{"kit_id", "name", "unique_parts",
-        "pieces"}]}. Tell the user about unrecognised_parts: nothing is known about them, so
+        "pieces"}]}. Before the first choice "inventory" is None. Tell the user about unrecognised_parts: nothing is known about them, so
         designs cannot use them. On bad input {"ok": False, "error": str, "inventory",
         "available_kits"}, and the inventory in use does not change.
     """
@@ -287,13 +296,16 @@ def load_inventory(mode: str | None = None, kit_ids: list[str] | None = None,
                           "unique_parts": len(stock), "pieces": stock.total()})
     if mode is None and (kit_ids or parts_file or extra_parts):
         return {"ok": False, "error": f"Give a mode too: {', '.join(MODES)}.",
-                "inventory": ACTIVE.inventory.describe(), "available_kits": available}
+                "inventory": inventory_in_use(), "available_kits": available}
     if mode is not None:
         try:
             ACTIVE = activate(KG.catalogue.load(mode, kit_ids, parts_file, extra_parts))
         except InventoryError as exc:
-            return {"ok": False, "error": str(exc), "inventory": ACTIVE.inventory.describe(),
+            return {"ok": False, "error": str(exc), "inventory": inventory_in_use(),
                     "available_kits": available}
+    if ACTIVE is None:
+        return {"ok": True, "inventory": None, "unique_parts": 0, "pieces": 0, "unrecognised_parts": {},
+                "available_kits": available}
     inventory = ACTIVE.inventory
     stock = [int(q) for q in inventory.graph.objects(None, LR.inKitQuantity)]
     return {"ok": True, "inventory": inventory.describe(), "unique_parts": len(stock),
@@ -306,7 +318,7 @@ def query_kg_sparql(sparql_query: str) -> dict:
     """Run a read-only SPARQL 1.1 SELECT or ASK query over the knowledge graph.
 
     The graph is ontology/robotics_ontology.ttl merged with the parts chosen with load_inventory
-    (at first SPIKE Prime 45678-1). Its parts are lrdata:part_<num> nodes typed with lr: robotics classes (e.g.
+    (which must be called first). Its parts are lrdata:part_<num> nodes typed with lr: robotics classes (e.g.
     lr:MediumMotor, lr:BevelGear, lr:StraightBeam) carrying lr:partName, lr:ldrawId,
     lr:inKitQuantity, lr:hasToothCount, lr:hasLengthStuds and lr:connectorFamily.
     Use `?x rdf:type/rdfs:subClassOf* lr:Motor` to match a class and its subclasses.
@@ -322,6 +334,8 @@ def query_kg_sparql(sparql_query: str) -> dict:
         "rows": [{variable: value}], "inventory"} with an extra "answer" for ASK, or
         {"ok": False, "error": str}.
     """
+    if ACTIVE is None:
+        return {"ok": False, "error": no_inventory()}
     scanned = SPARQL_INERT.sub(" ", sparql_query)
     if m := FORBIDDEN_SPARQL.search(scanned):
         return {"ok": False, "error": f"{m.group(1).upper()} is not allowed: the knowledge "
@@ -374,8 +388,11 @@ def validate_design_shacl(candidate_turtle: str) -> dict:
         "focus_node": str | None, "result_path": str | None, "value_node": str | None,
         "message": str}], "report_text": str, "inventory": what it was checked against}. Turtle errors, a missing lr:RobotDesign
         or kit-catalogue assertions are reported as single violations with
-        source_shape "TurtleSyntaxError", "MissingRobotDesign" or "KitGraphOverride".
+        source_shape "TurtleSyntaxError", "MissingRobotDesign" or "KitGraphOverride", and a call
+        before load_inventory as "NoInventoryChosen".
     """
+    if ACTIVE is None:
+        return failed_validation("NoInventoryChosen", no_inventory())
     try:
         design = parse_candidate(candidate_turtle)
     except Exception as exc:
@@ -446,8 +463,10 @@ def list_remaining_parts(candidate_turtle: str = "", category: str | None = None
     def failure(message: str, **extra) -> dict:
         return {"total_unique_parts": 0, "category": category, "parts": [],
                 "over_allocated_parts": [], "unknown_parts": [], "error": message,
-                "inventory": ACTIVE.inventory.describe(), **extra}
+                "inventory": inventory_in_use(), **extra}
 
+    if ACTIVE is None:
+        return failure(no_inventory())
     if category is not None:
         valid = part_categories()
         match = next((c for c in valid if c.lower() == category.strip().lower()), None)
@@ -549,6 +568,34 @@ def connecting_pin() -> tuple[str, str]:
         raise assembler.AssemblyError("The inventory has no two-stud friction pin to join modules with.")
     _, ldraw_id, color = max(pins)
     return ldraw_id, color
+
+
+def named_parts(counts: Counter) -> tuple[list[dict], list[dict]]:
+    """What the inventory is short of for these LDraw parts, and where it has another version of one."""
+    needed, drawn = Counter(), {}
+    missing, versions = [], []
+    for ldraw_id, quantity in sorted(counts.items()):
+        local = KG.catalogue.find(ldraw_id)
+        if local is None:
+            missing.append({"part": ldraw_id, "name": None, "needed": quantity, "available": 0})
+            continue
+        uri = ACTIVE.inventory.uri(local)
+        key = local if uri is None else local_name(uri)
+        needed[key] += quantity
+        drawn[key] = local
+        if key != local:
+            versions.append({"drawn": part_number(local), "use": part_number(key),
+                             "name": to_json(KG.catalogue.value(key, LR.partName))})
+    for key, quantity in needed.items():
+        available = ACTIVE.inventory.available(key)
+        if available is not None and available < quantity:
+            missing.append({"part": part_number(drawn[key]), "name": to_json(KG.catalogue.value(key, LR.partName)),
+                            "needed": quantity, "available": available})
+    return missing, versions
+
+
+def part_number(local: str) -> str:
+    return str(KG.catalogue.value(local, LR.rebrickablePartNum))
 
 
 def pick(options: dict, key: Any, what: str) -> Any:
@@ -705,8 +752,8 @@ def write_outputs(filename: str, modules: list, library: dict) -> tuple[Path, Pa
 def list_subassemblies() -> dict:
     """List the pre-built, collision-checked sub-assemblies and their attachment ports.
 
-    They are made from SPIKE Prime 45678-1 parts. With another inventory assemble_and_collide
-    reports which parts are missing.
+    Each module says whether the parts chosen with load_inventory can build it. Pick modules with
+    "buildable": true, and remember that modules used together share the stock.
 
     Use the module and port names with assemble_and_collide. Positions are in LDraw units in the
     module's own frame (20 LDU = 1 stud, +X right, +Y down, +Z front); axis points out of the port.
@@ -715,7 +762,10 @@ def list_subassemblies() -> dict:
     Returns:
         {"ok": True, "library_dir": str, "count": int, "subassemblies": [{"name", "title",
         "ldr_path", "part_count", "unique_parts", "port_count", "ports": [{"port_name",
-        "connector_family", "position_ldu", "axis"}]}]}, or {"ok": False, "error": str}.
+        "connector_family", "position_ldu", "axis"}], "buildable": bool | None (None before
+        load_inventory), "missing_parts": [{"part", "name", "needed", "available"}],
+        "other_versions": [{"drawn", "use", "name"}] (the drawing shows one version of a part and
+        the user has another that does the same job)}], "inventory", "note"}, or {"ok": False, "error": str}.
     """
     try:
         library = load_library()
@@ -726,6 +776,7 @@ def list_subassemblies() -> dict:
         path = LEGO_SUBASSEMBLIES_DIR / entry["ldr_file"]
         lines = path.read_text().splitlines()
         parts = [line.split()[14] for line in lines if line.startswith("1 ")]
+        missing, versions = named_parts(read_parts_file(path)) if ACTIVE else ([], [])
         modules.append({
             "name": name,
             "title": lines[0].removeprefix("0 "),
@@ -735,9 +786,12 @@ def list_subassemblies() -> dict:
             "port_count": len(entry["ports"]),
             "ports": [{k: p[k] for k in ("port_name", "connector_family", "position_ldu", "axis")}
                       for p in entry["ports"]],
+            "buildable": not missing if ACTIVE else None,
+            "missing_parts": missing,
+            "other_versions": versions,
         })
     return {"ok": True, "library_dir": str(LEGO_SUBASSEMBLIES_DIR), "count": len(modules),
-            "subassemblies": modules}
+            "subassemblies": modules, "inventory": inventory_in_use(), "note": None if ACTIVE else no_inventory()}
 
 
 @mcp.tool
@@ -769,17 +823,21 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
         robot with BrickLink Studio's part ids), "simstudio_ldr_path": str | None (same robot for
         SimStudio's physics: cables removed, motor drive hubs as separate parts), "connections":
         [mated port pairs],
-        "problems": [every reason ok is false], "warnings": [str], "inventory"}. The file is written even when
+        "problems": [every reason ok is false], "warnings": [str], "other_versions": [{"drawn", "use",
+        "name"}] (where the drawing shows another version of a part than the user has), "inventory"}. The file is written even when
         checks fail, so the problem can be looked at. If the request itself is invalid, nothing is
-        written and shacl has one "AssemblyRequestError" violation.
+        written and shacl has one "AssemblyRequestError" violation, or "NoInventoryChosen" before
+        load_inventory.
     """
-    def rejected(message: str) -> dict:
-        return {"ok": False, "shacl": failed_validation("AssemblyRequestError", message),
+    def rejected(message: str, reason: str = "AssemblyRequestError") -> dict:
+        return {"ok": False, "shacl": failed_validation(reason, message),
                 "collision_count": None, "collisions": [],
                 "stability": {"checked": False, "stable": None, "message": "Not assembled."},
                 "ldr_path": None, "studio_ldr_path": None, "simstudio_ldr_path": None, "connections": [],
-                "problems": [message], "warnings": [], "inventory": ACTIVE.inventory.describe()}
+                "problems": [message], "warnings": [], "other_versions": [], "inventory": inventory_in_use()}
 
+    if ACTIVE is None:
+        return rejected(no_inventory(), "NoInventoryChosen")
     if assembler is None:
         return rejected(f"assemble_and_collide needs bricknet and brickagent in the server's Python "
                         f"environment ({ASSEMBLER_MISSING}).")
@@ -834,6 +892,7 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
             "studio_ldr_path": str(studio_path) if studio_path else None,
             "simstudio_ldr_path": str(simstudio_path) if simstudio_path else None,
             "connections": matings, "problems": problems, "warnings": warnings,
+            "other_versions": named_parts(Counter(p.ldraw_id for m in modules for p in m.parts))[1],
             "inventory": shacl["inventory"]}
 
 

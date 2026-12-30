@@ -2,16 +2,16 @@
 
 ## Repository Purpose
 Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics designs in the **lego-robotics-kg** semantic layer: LEGO Technic sets (SPIKE Prime `45678-1`, MINDSTORMS EV3 `31313-1`) modelled as modular robotics hardware. It is read-only over that repo's Turtle files and over the **lego-subassemblies-ldr** module library, and exposes six tools:
-- `load_inventory` — chooses the parts: `single_kit`, `custom_inventory` (sets, a parts file, loose parts) or `unlimited`. Starts as SPIKE Prime.
+- `load_inventory` — chooses the parts: `single_kit`, `custom_inventory` (sets, a parts file, loose parts) or `unlimited`. Until it is called, the tools that need parts answer `NoInventoryChosen` or an error that tells the agent to ask the user. Never add a default set.
 - `query_kg_sparql` — SELECT/ASK over `ontology/robotics_ontology.ttl` + the chosen inventory.
 - `validate_design_shacl` — pySHACL validation of a candidate `:RobotDesign` against `ontology/constraints.shacl.ttl`, returning structured violations.
 - `list_remaining_parts` — the chosen inventory, optionally net of a candidate design.
-- `list_subassemblies` — the library's modules, part counts and attachment ports from `ports.json`.
+- `list_subassemblies` — the library's modules, part counts and attachment ports from `ports.json`, and whether the chosen parts can build each.
 - `assemble_and_collide` — mates modules by port, runs whole-robot SHACL, BrickNet collision and PyBullet gravity checks, and writes `outputs/<name>.ldr` plus a BrickLink Studio copy in `outputs/StudioCompatible/` and a cable-free `outputs/<name>_simstudio.ldr` for SimStudio's physics (needs the LDraw library, `$LDRAW_DIR`, default `~/.ldraw`).
 
 ## Layout & Knowledge Graph Location
-- `server.py` — FastMCP server: all tools, RDF and file access. Loads the ontology, shapes and every `data/*.ttl` kit once at startup and fails with a clear error if one it needs is missing. `ACTIVE` is the chosen inventory plus the ontology; only `load_inventory` replaces it.
-- `inventory.py` — the catalogue of all kits, the three modes, and the parts-file readers. Kit graphs are never changed: a combined inventory is a new graph in `urn:lego-kg-mcp:inventory#`.
+- `server.py` — FastMCP server: all tools, RDF and file access. Loads the ontology, shapes and every `data/*.ttl` kit once at startup and fails with a clear error if one it needs is missing. `ACTIVE` is the chosen inventory plus the ontology, or `None` before the first choice; only `load_inventory` replaces it.
+- `inventory.py` — the catalogue of all kits, the three modes, the parts-file readers, and `SAME_PART` (versions of one part that do the same job; never put pins with and without friction together). Kit graphs are never changed: a combined inventory is a new graph in `urn:lego-kg-mcp:inventory#`.
 - `assembler.py` — port-mating math, LDraw read/write, collisions, joint graph and gravity check. No RDF. Needs `bricknet` + `brickagent`; `server.py` sets `assembler = None` without them and the other five tools keep working.
 - `outputs/` — generated robots (git-ignored).
 - `examples/` — saved agent runs: `shacl_repair_demo/` (SHACL repair) and `closed_loop_demo/` (assemble, render, critique). They are records of real tool output; do not edit the reports by hand.
@@ -24,7 +24,7 @@ Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics design
 Use the `lego-ai` conda interpreter, which has `bricknet`, `brickagent`, `pybullet`, `fastmcp`, `rdflib` and `pyshacl`: `/opt/homebrew/Caskroom/miniconda/base/envs/lego-ai/bin/python`. The workspace `.mcp.json` starts the server with it. The `uv` environment has no physics packages unless synced with `--extra assembly`.
 
 ## Canonical Namespaces & Vocabulary
-Prefixes (auto-injected into SPARQL and candidate Turtle when undeclared): `lr:` `<https://rupam-tinkers.github.io/lego-robotics-kg/ontology#>`, `lrdata:` (the parts of the chosen inventory; `<https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#>` at the start), `lrsh:` `<https://rupam-tinkers.github.io/lego-robotics-kg/shapes#>`, plus `owl`, `rdf`, `rdfs`, `sh`, `xsd`.
+Prefixes (auto-injected into SPARQL and candidate Turtle when undeclared): `lr:` `<https://rupam-tinkers.github.io/lego-robotics-kg/ontology#>`, `lrdata:` (the parts of the chosen inventory), `lrsh:` `<https://rupam-tinkers.github.io/lego-robotics-kg/shapes#>`, plus `owl`, `rdf`, `rdfs`, `sh`, `xsd`.
 - **Hardware Classes:** `:KinematicLink` (`:Beam`, `:Frame`, `:Panel`), `:JointConnector` (`:Pin`, `:Axle`, `:StudConnector`, `:Hinge`, `:BallJoint`), `:Transmission` (`:SpurGear`, `:BevelGear`, `:WormGear`, `:Rack`, `:WheelHub`), `:Actuator` (`:Motor`), `:Sensor`, `:ControllerHub`
 - **Candidate Design Classes:** `:RobotDesign`, `:PartUsage`, `:PortConnection`, `:GearMesh`, `:MotorMount`, `:DriveWheel`
 - **Core Properties:** `:hasToothCount`, `:hasPortType`, `:connectorFamily` (`"Stud" | "Pin" | "Axle" | "Hinge" | "Ball"`), `:hasLengthStuds`, `:inKitQuantity`, `:ldrawId`

@@ -36,6 +36,18 @@ BRICKLINK_IDS = {
     "x346": "41669", "x37": "85544", "x90": "85546",
 }
 
+# Versions of one part that do the same job (Rebrickable's part_relationships.csv, checked by hand).
+# Rebrickable also relates pins with and without friction; those are left out, because a pin without
+# friction turns freely.
+SAME_PART = [
+    ("61332", "2780", "4459"), ("6558", "42924"), ("66906", "6628", "6628b"), ("48267", "41669"),
+    ("18575", "32269", "69779"), ("32270", "69778"), ("3648b", "3648a"), ("32905", "4716"),
+    ("32062", "3704"), ("3705", "3705b"), ("59426", "32209"), ("32123b", "32123a", "4265a", "4265b"),
+    ("41678", "69819"), ("32039", "42135"), ("32138", "65098"), ("62462", "75535"), ("55615", "49130"),
+    ("48989", "65489"), ("32054", "65304"), ("87082", "44874"), ("59443", "6538a", "6538b"),
+    ("56145", "54087"), ("4032a", "4032b"), ("39367pat0001", "39367pat0002"),
+]
+
 
 class InventoryError(ValueError):
     """The requested inventory cannot be loaded; the message says why."""
@@ -63,14 +75,26 @@ class Inventory:
     parts_file: str | None = None
     extra_parts: dict[str, int] = field(default_factory=dict)
     unrecognised: dict[str, int] = field(default_factory=dict)
+    same: dict[str, tuple[str, ...]] = field(default_factory=dict, repr=False)  # Catalogue.same
 
     @property
     def unlimited(self) -> bool:
         return self.mode == "unlimited"
 
     def uri(self, local: str) -> URIRef | None:
-        uri = URIRef(self.namespace + local)
-        return uri if (uri, LR.inKitQuantity, None) in self.graph else None
+        """The builder's part for a local name: the part itself, or else another version of it."""
+        for version in (local, *self.same.get(local, ())):
+            uri = URIRef(self.namespace + version)
+            if (uri, LR.inKitQuantity, None) in self.graph:
+                return uri
+        return None
+
+    def available(self, local: str) -> int | None:
+        """How many of a part the builder has, or None for any number."""
+        uri = self.uri(local)
+        if uri is None:
+            return 0
+        return None if self.unlimited else int(self.graph.value(uri, LR.inKitQuantity).toPython())
 
     def describe(self) -> dict:
         return {"mode": self.mode, "name": self.name, "kit_ids": list(self.kit_ids),
@@ -96,6 +120,13 @@ class Catalogue:
             for local, (part, graph) in self.nodes.items():
                 if (number := graph.value(part, predicate)) is not None:
                     self.numbers.setdefault(str(number).lower(), local)
+        self.same: dict[str, tuple[str, ...]] = {}
+        for versions in SAME_PART:
+            known = tuple(dict.fromkeys(self.numbers[v] for v in versions if v in self.numbers))
+            for local in known:
+                self.same[local] = tuple(k for k in known if k != local)
+            for version in versions if known else ():
+                self.numbers.setdefault(version, known[0])
         for number, rebrickable in BRICKLINK_IDS.items():
             if rebrickable in self.numbers:
                 self.numbers.setdefault(number, self.numbers[rebrickable])
@@ -143,14 +174,15 @@ class Catalogue:
                 raise InventoryError("single_kit takes exactly one entry in kit_ids and no loose parts. "
                                      "For several sets or loose parts use custom_inventory.")
             [kit] = kits
-            return Inventory(mode, kit.name, (kit.kit_id,), kit.namespace, kit.graph)
+            return Inventory(mode, kit.name, (kit.kit_id,), kit.namespace, kit.graph, same=self.same)
         if mode == "unlimited":
             if kits or loose:
                 raise InventoryError("unlimited allows any number of every known part, so it takes no "
                                      "kit_ids, parts_file or extra_parts.")
             everything = sum((k.quantities() for k in self.kits.values()), Counter())
             name = f"unlimited ({', '.join(k.name for k in self.kits.values())})"
-            return Inventory(mode, name, tuple(self.kits), str(COMBINED), self._combine(name, everything))
+            return Inventory(mode, name, tuple(self.kits), str(COMBINED), self._combine(name, everything),
+                             same=self.same)
 
         if not kits and not loose:
             raise InventoryError("custom_inventory needs at least one set in kit_ids, a parts_file or extra_parts.")
@@ -178,13 +210,17 @@ class Catalogue:
         name = " + ".join(names)
         return Inventory(mode, name, tuple(k.kit_id for k in kits), str(COMBINED), self._combine(name, stock),
                          str(path) if path else None, dict(sorted((extra_parts or {}).items())),
-                         dict(sorted(unrecognised.items())))
+                         dict(sorted(unrecognised.items())), self.same)
 
     def _combine(self, name: str, stock: Counter) -> Graph:
+        """A new graph with this stock. Versions of the same part are counted together as the first one."""
         graph, kit = Graph(), COMBINED.kit
+        pooled: Counter = Counter()
+        for local, quantity in stock.items():
+            pooled[next((v for v in self.same.get(local, ()) if v in pooled), local)] += quantity
         graph.add((kit, RDF.type, LR.Kit))
         graph.add((kit, RDFS.label, Literal(name)))
-        for local, quantity in stock.items():
+        for local, quantity in pooled.items():
             part = COMBINED[local]
             graph += self.facts(local, part)
             graph.add((part, LR.inKit, kit))
