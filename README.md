@@ -34,6 +34,7 @@ The agent asks which LEGO sets you have before it designs anything, and calls `l
 - **Parts lists** can be a Rebrickable `.csv`, a BrickLink `.xml`, an LDraw `.ldr` or `.mpd`, or a BrickLink Studio `.io` file without a password. Colours are added together.
 - **Same part in two sets:** the stock is added up, and `lrdata:part_<num>` stands for both.
 - **Unknown parts** come back in `unrecognised_parts`. Only parts of a set in `lego-robotics-kg/data/` are known, so designs cannot use the others.
+- **Another set:** run `uv run python etl/build_kg.py --kit <number> --download` in `lego-robotics-kg`, then restart the server.
 - **Unlimited** lifts the quantities only. Ports, plugs, gears and motor mounts are still checked.
 - **Nothing is assumed:** until a choice is made, the other tools answer that the agent has to ask you. The choice lasts until the next call or a server restart, and a server has one choice at a time.
 - **Older and newer versions** of a part that do the same job count as one part, for example the friction pins 61332 and 2780. Pins with and without friction do not. `other_versions` says where a drawing shows a different version than you have.

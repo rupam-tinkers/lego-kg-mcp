@@ -160,7 +160,9 @@ class Catalogue:
         found = [k for k in self.kits if wanted == k or wanted == k.rsplit("-", 1)[0]]
         if len(found) != 1:
             raise InventoryError(f"Unknown set {wanted!r}. Sets with data: "
-                                 + "; ".join(f"{k.kit_id} ({k.name})" for k in self.kits.values()) + ".")
+                                 + "; ".join(f"{k.kit_id} ({k.name})" for k in self.kits.values())
+                                 + ". To add another set, run in lego-robotics-kg: uv run python etl/build_kg.py "
+                                   "--kit <number> --download. Then restart this server.")
         return self.kits[found[0]]
 
     def load(self, mode: str, kit_ids: list[str] | None = None, parts_file: str | None = None,

@@ -90,6 +90,7 @@ def test_nothing_is_chosen_at_the_start(monkeypatch):
     ({"mode": "single_kit", "kit_ids": ["45678-1", "31313-1"]}, "exactly one"),
     ({"mode": "single_kit", "kit_ids": ["45678-1"], "extra_parts": {"32316": 1}}, "no loose parts"),
     ({"mode": "single_kit", "kit_ids": ["99999-1"]}, "31313-1 (MINDSTORMS EV3 31313-1)"),
+    ({"mode": "single_kit", "kit_ids": ["99999-1"]}, "--kit <number> --download"),
     ({"mode": "custom_inventory"}, "needs at least one"),
     ({"mode": "custom_inventory", "extra_parts": {"32316": 0}}, "whole number of 1 or more"),
     ({"mode": "custom_inventory", "extra_parts": {"nonsense": 1}}, "None of the parts are known: nonsense"),
