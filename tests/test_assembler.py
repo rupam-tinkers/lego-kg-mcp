@@ -259,6 +259,43 @@ def test_over_allocated_kit_is_rejected_by_shacl():
     assert "part_32316) is used 7 times but the SPIKE Prime 45678-1 kit provides 5" in messages
 
 
+@pytest.fixture
+def choose_inventory():
+    yield lambda **arguments: call("load_inventory", **arguments)
+    call("load_inventory", mode="single_kit", kit_ids=["45678-1"])
+
+
+@needs_physics
+@pytest.mark.parametrize("inventory", [
+    {"mode": "custom_inventory", "kit_ids": ["45678-1"], "extra_parts": {"6558": 2, "32316": 2}},
+    {"mode": "custom_inventory", "kit_ids": ["45678-1", "31313-1"]},
+    {"mode": "unlimited"},
+], ids=["loose-parts", "two-sets", "unlimited"])
+def test_more_parts_lift_only_the_stock_limit(choose_inventory, inventory):
+    """The robot above has enough parts now, but its modules still collide."""
+    name = choose_inventory(**inventory)["inventory"]["name"]
+    result = assemble(SENSOR_FRONT, GRABBER_FRONT)
+    assert result["shacl"]["conforms"] is True, result["shacl"]["violations"]
+    assert result["ok"] is False and result["collision_count"] > 0
+    assert result["inventory"]["name"] == name
+
+
+@needs_physics
+def test_missing_parts_are_named_for_another_set(choose_inventory):
+    choose_inventory(mode="single_kit", kit_ids=["31313-1"])
+    result = assemble(SENSOR_FRONT)
+    assert result["ok"] is False and "lrsh:InventoryCapShape" in shapes(result)
+    assert any("Motor, Medium" in p and "MINDSTORMS EV3 31313-1 kit provides 0" in p for p in result["problems"])
+    assert "lrsh:MotorDualAnchorShape" not in shapes(result)  # The motors are still recognised as motors.
+
+
+@needs_physics
+def test_no_connecting_pin_in_the_inventory(choose_inventory):
+    choose_inventory(mode="custom_inventory", extra_parts={"32316": 1})
+    result = assemble(SENSOR_FRONT)
+    assert result["ok"] is False and "no two-stud friction pin" in result["problems"][0]
+
+
 @needs_physics
 def test_connecting_pins_count_against_the_kit():
     modules, matings = server.place_modules(BASE, [SENSOR_FRONT], server.load_library())

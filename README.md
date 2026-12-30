@@ -1,6 +1,6 @@
 # lego-kg-mcp
 
-Model Context Protocol (MCP) server for LEGO robotics: SPARQL querying, SHACL validation, and kit inventory tracking over the [lego-robotics-kg](../lego-robotics-kg) knowledge graph of the LEGO Education SPIKE Prime kit (45678-1).
+Model Context Protocol (MCP) server for LEGO robotics: SPARQL querying, SHACL validation, and kit inventory tracking over the [lego-robotics-kg](../lego-robotics-kg) knowledge graph of LEGO sets: SPIKE Prime (45678-1) and MINDSTORMS EV3 (31313-1).
 
 It lets an LLM ground a robot design in real parts and real physics: look parts up, check a candidate design against deterministic SHACL constraints, read back structured violations, and fix them until the design conforms. It can also snap the pre-built modules of [lego-subassemblies-ldr](../lego-subassemblies-ldr) into a whole robot and check that for collisions and tipping.
 
@@ -8,13 +8,36 @@ It lets an LLM ground a robot design in real parts and real physics: look parts 
 
 | Tool | Purpose | Returns |
 |---|---|---|
-| `query_kg_sparql(sparql_query)` | Read-only SPARQL 1.1 `SELECT` / `ASK` over the ontology + kit graph. Default prefixes are added when missing; updates, `SERVICE`, `CONSTRUCT` and `DESCRIBE` are rejected. | `{ok, type, variables, row_count, rows}` or `{ok: false, error}` |
-| `validate_design_shacl(candidate_turtle)` | Validates a Turtle `lr:RobotDesign` with pySHACL against `constraints.shacl.ttl`: inventory caps, hub ports, connector/socket families, gear-mesh centre distance, two-point motor mounts, symmetric drive wheels. | `{conforms, violation_count, violations: [{source_shape, focus_node, result_path, value_node, message}], report_text}` |
-| `list_remaining_parts(candidate_turtle="", category=None)` | Kit inventory with `in_kit` / `used` / `remaining` per part, over-allocation flags, and an optional robotics-class filter (`Motor`, `Sensor`, `Transmission`, `KinematicLink`, `JointConnector`, …). | `{total_unique_parts, category, parts, over_allocated_parts, unknown_parts, totals}` |
+| `load_inventory(mode=None, kit_ids=None, parts_file=None, extra_parts=None)` | Chooses which parts designs may use. See [Choosing your parts](#choosing-your-parts). | `{ok, inventory, unique_parts, pieces, unrecognised_parts, available_kits}` |
+| `query_kg_sparql(sparql_query)` | Read-only SPARQL 1.1 `SELECT` / `ASK` over the ontology + chosen parts. Default prefixes are added when missing; updates, `SERVICE`, `CONSTRUCT` and `DESCRIBE` are rejected. | `{ok, type, variables, row_count, rows}` or `{ok: false, error}` |
+| `validate_design_shacl(candidate_turtle)` | Validates a Turtle `lr:RobotDesign` with pySHACL against `constraints.shacl.ttl`: stock, hub ports and plugs, connector/socket families, gear-mesh centre distance, two-point motor mounts, symmetric drive wheels. | `{conforms, violation_count, violations: [{source_shape, focus_node, result_path, value_node, message}], report_text}` |
+| `list_remaining_parts(candidate_turtle="", category=None)` | The chosen parts with `in_kit` / `used` / `remaining` per part, over-allocation flags, and an optional robotics-class filter (`Motor`, `Sensor`, `Transmission`, `KinematicLink`, `JointConnector`, …). | `{total_unique_parts, category, parts, over_allocated_parts, unknown_parts, totals}` |
 | `list_subassemblies()` | The pre-built modules with their `.ldr` paths, part counts and attachment ports. | `{ok, library_dir, count, subassemblies: [{name, title, ldr_path, part_count, unique_parts, port_count, ports}]}` |
 | `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, simstudio_ldr_path, connections, problems, warnings}` |
 
 Bad input comes back as data, not exceptions: SPARQL errors as `ok: false`, Turtle errors as a `TurtleSyntaxError` violation, a design with no `lr:RobotDesign` as `MissingRobotDesign`, a design that tries to assert kit facts (e.g. its own `lr:inKitQuantity` or hub ports) or lift the stock limits (`lr:inventoryMode`) as `KitGraphOverride`, and an assembly request with an unknown module, port or file name as `AssemblyRequestError`.
+
+Every answer about a design has an `inventory` field that says which parts it was checked against.
+
+## Choosing your parts
+
+Tell the agent which LEGO sets you have, and it calls `load_inventory`:
+
+| You have | Call |
+|---|---|
+| One set | `load_inventory("single_kit", ["31313-1"])` |
+| Several sets | `load_inventory("custom_inventory", ["45678-1", "31313-1"])` |
+| A set and some loose parts | `load_inventory("custom_inventory", ["45678-1"], extra_parts={"32316": 4})` |
+| Your own parts list | `load_inventory("custom_inventory", parts_file="/full/path/parts.csv")` |
+| Any part you want | `load_inventory("unlimited")` |
+
+- **Parts lists** can be a Rebrickable `.csv`, a BrickLink `.xml`, an LDraw `.ldr` or `.mpd`, or a BrickLink Studio `.io` file without a password. Colours are added together.
+- **Same part in two sets:** the stock is added up, and `lrdata:part_<num>` stands for both.
+- **Unknown parts** come back in `unrecognised_parts`. Only parts of a set in `lego-robotics-kg/data/` are known, so designs cannot use the others.
+- **Unlimited** lifts the quantities only. Ports, plugs, gears and motor mounts are still checked.
+- **Start value:** SPIKE Prime 45678-1. The choice lasts until the next call or a server restart, and a server has one choice at a time.
+
+The pre-built modules use SPIKE Prime parts. With another set, `assemble_and_collide` says which parts are missing.
 
 ## Setup
 
@@ -35,7 +58,7 @@ python -m bricknet fetch-meshes
 pytest
 ```
 
-With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the same packages. A plain `uv sync` leaves out the physics packages: the other four tools work, `assemble_and_collide` says what is missing, and its tests are skipped.
+With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the same packages. A plain `uv sync` leaves out the physics packages: the other five tools work, `assemble_and_collide` says what is missing, and its tests are skipped.
 
 | Variable | Default | Used for |
 |---|---|---|
@@ -43,7 +66,7 @@ With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the s
 | `LEGO_SUBASSEMBLIES_DIR` | `../lego-subassemblies-ldr` | `ports.json` and module files, read on every call |
 | `LDRAW_DIR` | `~/.ldraw` | LDraw parts library (the folder with `parts/`), for the SimStudio copies. Without it, `simstudio_ldr_path` is null |
 
-Both defaults are relative to `server.py`, so the MCP client's working directory does not matter. The server reads `ontology/robotics_ontology.ttl`, `data/spike_prime_45678.ttl` and `ontology/constraints.shacl.ttl` from `$LEGO_KG_DIR`. It refuses to start if any file is missing.
+Both defaults are relative to `server.py`, so the MCP client's working directory does not matter. The server reads `ontology/robotics_ontology.ttl`, `ontology/constraints.shacl.ttl` and every kit file in `data/` from `$LEGO_KG_DIR`. It refuses to start without the ontology, the shapes or the SPIKE Prime file.
 
 ## Running
 
@@ -104,7 +127,7 @@ For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_
 
 ### Standalone (this repo cloned on its own)
 
-These `uv` commands register the server without `assemble_and_collide`'s physics packages. For all five tools, use the Python environment from [Setup](#setup) as in the multi-repo example below.
+These `uv` commands register the server without `assemble_and_collide`'s physics packages. For all six tools, use the Python environment from [Setup](#setup) as in the multi-repo example below.
 
 From the root of this repo, with the [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed and a `lego-robotics-kg` checkout somewhere on disk:
 
