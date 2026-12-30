@@ -109,12 +109,12 @@ def by_uri(result: dict) -> dict:
 
 # --- server -----------------------------------------------------------------------
 
-def test_server_exposes_five_documented_tools():
+def test_server_exposes_six_documented_tools():
     async def run():
         async with Client(server.mcp) as client:
             return await client.list_tools()
     tools = {t.name: t for t in asyncio.run(run())}
-    assert set(tools) == {"query_kg_sparql", "validate_design_shacl", "list_remaining_parts",
+    assert set(tools) == {"load_inventory", "query_kg_sparql", "validate_design_shacl", "list_remaining_parts",
                           "list_subassemblies", "assemble_and_collide"}
     for tool in tools.values():
         assert tool.description and "Args:" not in tool.description.splitlines()[0]
@@ -165,7 +165,9 @@ def test_ask_query():
     result = call("query_kg_sparql",
                   sparql_query="ASK { ?hub a lr:ControllerHub ; lr:portCount 6 }")
     assert result == {"ok": True, "type": "ASK", "variables": ["answer"], "row_count": 1,
-                      "rows": [{"answer": True}], "answer": True}
+                      "rows": [{"answer": True}], "answer": True,
+                      "inventory": {"mode": "single_kit", "name": "SPIKE Prime 45678-1",
+                                    "kit_ids": ["45678-1"], "parts_file": None, "extra_parts": {}}}
 
 
 @pytest.mark.parametrize("update", [

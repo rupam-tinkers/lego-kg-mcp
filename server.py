@@ -1,11 +1,12 @@
-"""lego-kg-mcp: ground LEGO robotics designs in the SPIKE Prime knowledge graph.
+"""lego-kg-mcp: ground LEGO robotics designs in the lego-robotics-kg knowledge graph.
 
-A FastMCP server (stdio by default) exposing three tools over the
+A FastMCP server (stdio by default) exposing four tools over the
 lego-robotics-kg repository and two over the lego-subassemblies-ldr library:
 
-* query_kg_sparql       read-only SPARQL SELECT / ASK over ontology + kit graph
+* load_inventory        choose the parts: one set, several sets plus loose parts, or unlimited
+* query_kg_sparql       read-only SPARQL SELECT / ASK over ontology + inventory
 * validate_design_shacl pySHACL validation of a candidate lr:RobotDesign
-* list_remaining_parts  kit inventory, optionally net of a candidate design
+* list_remaining_parts  the inventory, optionally net of a candidate design
 * list_subassemblies    pre-built modules and their attachment ports
 * assemble_and_collide  snap modules together, then check SHACL, collisions and gravity
 
@@ -13,7 +14,10 @@ The checkouts are located via the LEGO_KG_DIR and LEGO_SUBASSEMBLIES_DIR environ
 variables, defaulting to sibling directories named after the repositories. LDRAW_DIR
 (default ~/.ldraw) is the LDraw parts library, only needed for the SimStudio copies.
 assemble_and_collide also needs bricknet and brickagent (assembler.py); without them the
-other four tools still work.
+other five tools still work.
+
+The chosen inventory lives in this process: one server serves one builder, and a restart goes back
+to SPIKE Prime 45678-1.
 
     python server.py                 # stdio
 """
@@ -35,20 +39,20 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 from rdflib.plugins.sparql import prepareQuery
 
+from inventory import COMBINED, KIT_DATA, LR, MODES, Catalogue, Inventory, InventoryError, read_kits
+
 try:
     import assembler
 except ImportError as exc:  # e.g. the uv environment without the "assembly" extra
     assembler, ASSEMBLER_MISSING = None, str(exc)
 
-LR = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/ontology#")
-LRDATA = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/data/45678-1#")
 LRSH = Namespace("https://rupam-tinkers.github.io/lego-robotics-kg/shapes#")
 SH = Namespace("http://www.w3.org/ns/shacl#")
 
-# Canonical project prefixes (lego-robotics-kg CLAUDE.md).
-DEFAULT_PREFIXES = {
+# Canonical project prefixes (lego-robotics-kg CLAUDE.md). lrdata: is added by prefixes(), because
+# it stands for the parts of the inventory in use.
+FIXED_PREFIXES = {
     "lr": str(LR),
-    "lrdata": str(LRDATA),
     "lrsh": str(LRSH),
     "owl": str(OWL),
     "rdf": str(RDF),
@@ -58,7 +62,8 @@ DEFAULT_PREFIXES = {
 }
 
 ONTOLOGY_FILE = Path("ontology") / "robotics_ontology.ttl"
-KIT_FILE = Path("data") / "spike_prime_45678.ttl"
+DATA_DIR = Path("data")
+DEFAULT_KIT = "45678-1"
 SHAPES_FILE = Path("ontology") / "constraints.shacl.ttl"
 
 # SPARQL Update operations, plus SERVICE (federated queries would reach the network).
@@ -92,9 +97,14 @@ PROTECTED_PREDICATES = {
 class KnowledgeGraph:
     kg_dir: Path
     ontology: Graph
-    kit: Graph
     shapes: Graph
-    merged: Graph  # ontology + kit: the read-only base graph
+    catalogue: Catalogue  # Every kit file, whichever kits the builder has.
+
+
+@dataclass(frozen=True)
+class Active:
+    inventory: Inventory
+    graph: Graph  # ontology + inventory: the read-only base graph
 
 
 def resolve_kg_dir() -> Path:
@@ -103,31 +113,37 @@ def resolve_kg_dir() -> Path:
 
 
 def load_kg(kg_dir: Path) -> KnowledgeGraph:
-    """Parse the ontology, kit graph and SHACL shapes, failing clearly if any is missing."""
-    paths = [kg_dir / f for f in (ONTOLOGY_FILE, KIT_FILE, SHAPES_FILE)]
-    missing = [str(p) for p in paths if not p.is_file()]
+    """Parse the ontology, SHACL shapes and kit files, failing clearly if any is missing."""
+    hint = f"Set LEGO_KG_DIR to a lego-robotics-kg checkout (currently {kg_dir})."
+    paths = [kg_dir / f for f in (ONTOLOGY_FILE, SHAPES_FILE)]
+    missing = [str(p) for p in (*paths, kg_dir / DATA_DIR) if not p.exists()]
     if missing:
-        raise FileNotFoundError(
-            "lego-kg-mcp cannot start: missing knowledge-graph file(s): "
-            + ", ".join(missing)
-            + f". Set LEGO_KG_DIR to a lego-robotics-kg checkout (currently {kg_dir})."
-        )
+        raise FileNotFoundError("lego-kg-mcp cannot start: missing knowledge-graph file(s): "
+                                + ", ".join(missing) + f". {hint}")
     graphs = []
     for path in paths:
         try:
             graphs.append(Graph().parse(path, format="turtle"))
         except Exception as exc:
             raise RuntimeError(f"lego-kg-mcp cannot start: {path} is not valid Turtle: {exc}") from exc
-    ontology, kit, shapes = graphs
-    merged = Graph()
-    for prefix, ns in DEFAULT_PREFIXES.items():
-        merged.bind(prefix, ns)
-    merged += ontology
-    merged += kit
-    return KnowledgeGraph(kg_dir, ontology, kit, shapes, merged)
+    kits = read_kits(kg_dir / DATA_DIR)
+    if DEFAULT_KIT not in {k.kit_id for k in kits}:
+        raise FileNotFoundError(f"lego-kg-mcp cannot start: no kit file for {DEFAULT_KIT} in "
+                                f"{kg_dir / DATA_DIR}. {hint}")
+    return KnowledgeGraph(kg_dir, *graphs, Catalogue(kits))
+
+
+def activate(inventory: Inventory) -> Active:
+    graph = Graph()
+    for prefix, ns in {**FIXED_PREFIXES, "lrdata": inventory.namespace}.items():
+        graph.bind(prefix, ns)
+    graph += KG.ontology
+    graph += inventory.graph
+    return Active(inventory, graph)
 
 
 KG = load_kg(resolve_kg_dir())
+ACTIVE = activate(KG.catalogue.load("single_kit", [DEFAULT_KIT]))
 
 
 def resolve_subassemblies_dir() -> Path:
@@ -143,14 +159,20 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
 mcp = FastMCP(
     name="lego-kg-mcp",
     instructions=(
-        "Ground LEGO robotics designs against the SPIKE Prime RDF Knowledge Graph "
-        "and SHACL physics/inventory constraints. To build a whole robot, call list_subassemblies, "
+        "Ground LEGO robotics designs against an RDF Knowledge Graph of LEGO sets "
+        "and SHACL physics/inventory constraints. First call load_inventory with the LEGO set or sets "
+        "the user has, or with unlimited if any part is allowed; until then the parts are those of "
+        "SPIKE Prime 45678-1. To build a whole robot, call list_subassemblies, "
         "then assemble_and_collide, and fix every entry in its problems list."
     ),
 )
 
 
 # --- helpers ----------------------------------------------------------------------
+
+def prefixes() -> dict[str, str]:
+    return {**FIXED_PREFIXES, "lrdata": ACTIVE.inventory.namespace}
+
 
 def to_json(term: Any) -> Any:
     """Convert an RDF term to a JSON-friendly value."""
@@ -170,29 +192,28 @@ def compact(term: Any) -> str | None:
     if term is None:
         return None
     text = str(term)
-    for prefix, ns in DEFAULT_PREFIXES.items():
+    for prefix, ns in prefixes().items():
         if text.startswith(ns) and len(text) > len(ns):
             return f"{prefix}:{text[len(ns):]}"
     return text
 
 
 def with_sparql_prefixes(query: str) -> str:
-    missing = [p for p in DEFAULT_PREFIXES
-               if not re.search(rf"\bPREFIX\s+{p}\s*:", query, re.IGNORECASE)]
-    return "".join(f"PREFIX {p}: <{DEFAULT_PREFIXES[p]}>\n" for p in missing) + query
+    return "".join(f"PREFIX {p}: <{ns}>\n" for p, ns in prefixes().items()
+                   if not re.search(rf"\bPREFIX\s+{p}\s*:", query, re.IGNORECASE)) + query
 
 
 def parse_candidate(turtle: str) -> Graph:
     """Parse candidate Turtle. Default prefixes are declared on the first line, so
     undeclared lr:/lrdata: work and parser line numbers stay those of the input."""
-    header = " ".join(f"@prefix {p}: <{ns}> ." for p, ns in DEFAULT_PREFIXES.items())
+    header = " ".join(f"@prefix {p}: <{ns}> ." for p, ns in prefixes().items())
     return Graph().parse(data=f"{header} {turtle}", format="turtle")
 
 
 def protected_triples(design: Graph) -> list[str]:
     offending = []
     for s, p, o in design:
-        if p in PROTECTED_PREDICATES or str(s).startswith((str(LR), str(LRDATA))):
+        if p in PROTECTED_PREDICATES or str(s).startswith((str(LR), KIT_DATA, str(COMBINED))):
             offending.append(f"{compact(s)} {compact(p)} {compact(o) if isinstance(o, URIRef) else o.n3()}")
     return sorted(offending)
 
@@ -203,7 +224,7 @@ def violation(source_shape: str, message: str, focus_node: str | None = None) ->
 
 
 def failed_validation(source_shape: str, message: str) -> dict:
-    return {"conforms": False, "violation_count": 1,
+    return {"conforms": False, "violation_count": 1, "inventory": ACTIVE.inventory.describe(),
             "violations": [violation(source_shape, message)], "report_text": message}
 
 
@@ -228,11 +249,64 @@ def part_categories() -> list[str]:
 # --- tools ------------------------------------------------------------------------
 
 @mcp.tool
-def query_kg_sparql(sparql_query: str) -> dict:
-    """Run a read-only SPARQL 1.1 SELECT or ASK query over the SPIKE Prime knowledge graph.
+def load_inventory(mode: str | None = None, kit_ids: list[str] | None = None,
+                   parts_file: str | None = None, extra_parts: dict[str, int] | None = None) -> dict:
+    """Choose which LEGO parts the designs may use. Call this before designing.
 
-    The graph is ontology/robotics_ontology.ttl merged with data/spike_prime_45678.ttl.
-    Kit parts are lrdata:part_<num> nodes typed with lr: robotics classes (e.g.
+    Ask the user which LEGO sets they have, or whether any part is allowed, instead of guessing.
+    Every other tool then uses these parts, until the next call or a server restart. Without a
+    mode nothing changes, and the answer shows the inventory in use and the sets that have data.
+
+    After a change, lrdata: stands for the new inventory, so lrdata:part_<num> always means a part
+    the builder can use. A part that is in several sets counts as one part with the total stock.
+
+    Args:
+        mode: "single_kit" (exactly the parts of one set), "custom_inventory" (one or more sets,
+            loose parts, or both) or "unlimited" (any number of any part of the sets with data;
+            hub ports, plugs, gears and motor mounts are still checked).
+        kit_ids: LEGO set numbers, e.g. ["45678-1"] or ["45678", "31313"]. With custom_inventory a
+            number may be listed twice for two copies of the set.
+        parts_file: For custom_inventory, the full path of a parts list: a Rebrickable .csv, a
+            BrickLink .xml, an LDraw .ldr or .mpd, or a BrickLink Studio .io file.
+        extra_parts: For custom_inventory, loose parts as {part number: quantity}, e.g.
+            {"32316": 4}. Rebrickable, LDraw and BrickLink numbers work.
+
+    Returns:
+        {"ok": True, "inventory": {"mode", "name", "kit_ids", "parts_file", "extra_parts"},
+        "unique_parts": int, "pieces": int | None (None when unlimited), "unrecognised_parts":
+        {part number: quantity}, "available_kits": [{"kit_id", "name", "unique_parts",
+        "pieces"}]}. Tell the user about unrecognised_parts: nothing is known about them, so
+        designs cannot use them. On bad input {"ok": False, "error": str, "inventory",
+        "available_kits"}, and the inventory in use does not change.
+    """
+    global ACTIVE
+    available = []
+    for kit in KG.catalogue.kits.values():
+        stock = kit.quantities()
+        available.append({"kit_id": kit.kit_id, "name": kit.name,
+                          "unique_parts": len(stock), "pieces": stock.total()})
+    if mode is None and (kit_ids or parts_file or extra_parts):
+        return {"ok": False, "error": f"Give a mode too: {', '.join(MODES)}.",
+                "inventory": ACTIVE.inventory.describe(), "available_kits": available}
+    if mode is not None:
+        try:
+            ACTIVE = activate(KG.catalogue.load(mode, kit_ids, parts_file, extra_parts))
+        except InventoryError as exc:
+            return {"ok": False, "error": str(exc), "inventory": ACTIVE.inventory.describe(),
+                    "available_kits": available}
+    inventory = ACTIVE.inventory
+    stock = [int(q) for q in inventory.graph.objects(None, LR.inKitQuantity)]
+    return {"ok": True, "inventory": inventory.describe(), "unique_parts": len(stock),
+            "pieces": None if inventory.unlimited else sum(stock),
+            "unrecognised_parts": inventory.unrecognised, "available_kits": available}
+
+
+@mcp.tool
+def query_kg_sparql(sparql_query: str) -> dict:
+    """Run a read-only SPARQL 1.1 SELECT or ASK query over the knowledge graph.
+
+    The graph is ontology/robotics_ontology.ttl merged with the parts chosen with load_inventory
+    (at first SPIKE Prime 45678-1). Its parts are lrdata:part_<num> nodes typed with lr: robotics classes (e.g.
     lr:MediumMotor, lr:BevelGear, lr:StraightBeam) carrying lr:partName, lr:ldrawId,
     lr:inKitQuantity, lr:hasToothCount, lr:hasLengthStuds and lr:connectorFamily.
     Use `?x rdf:type/rdfs:subClassOf* lr:Motor` to match a class and its subclasses.
@@ -245,7 +319,7 @@ def query_kg_sparql(sparql_query: str) -> dict:
 
     Returns:
         {"ok": True, "type": "SELECT" | "ASK", "variables": [...], "row_count": int,
-        "rows": [{variable: value}]} with an extra "answer" for ASK, or
+        "rows": [{variable: value}], "inventory"} with an extra "answer" for ASK, or
         {"ok": False, "error": str}.
     """
     scanned = SPARQL_INERT.sub(" ", sparql_query)
@@ -260,24 +334,25 @@ def query_kg_sparql(sparql_query: str) -> dict:
     if form is None:
         return {"ok": False, "error": f"{prepared.algebra.name} is not supported; use SELECT or ASK."}
     try:
-        result = KG.merged.query(prepared)
+        result = ACTIVE.graph.query(prepared)
     except Exception as exc:
         return {"ok": False, "error": f"SPARQL evaluation error: {exc}"}
 
     if form == "ASK":
         answer = bool(result.askAnswer)
         return {"ok": True, "type": "ASK", "variables": ["answer"], "row_count": 1,
-                "rows": [{"answer": answer}], "answer": answer}
+                "rows": [{"answer": answer}], "answer": answer, "inventory": ACTIVE.inventory.describe()}
     variables = [str(v) for v in result.vars]
     rows = [{v: to_json(row[v]) for v in variables} for row in result]
-    return {"ok": True, "type": "SELECT", "variables": variables, "row_count": len(rows), "rows": rows}
+    return {"ok": True, "type": "SELECT", "variables": variables, "row_count": len(rows), "rows": rows,
+            "inventory": ACTIVE.inventory.describe()}
 
 
 @mcp.tool
 def validate_design_shacl(candidate_turtle: str) -> dict:
-    """Validate a candidate robot design against the kit and the SHACL constraints.
+    """Validate a candidate robot design against the inventory and the SHACL constraints.
 
-    Checks inventory caps, the hub's ports, connector/socket family matches,
+    Checks the stock chosen with load_inventory, the hub's ports and plugs, connector/socket family matches,
     gear-mesh centre distances, two-point motor mounts and symmetric drive wheels
     (ontology/constraints.shacl.ttl). Fix every violation and validate again until
     "conforms" is true.
@@ -287,7 +362,7 @@ def validate_design_shacl(candidate_turtle: str) -> dict:
     (lr:fromUsage, lr:toUsage, lr:connectorFamily, lr:targetSocketFamily), lr:GearMesh
     (lr:driverPart, lr:drivenPart, lr:centerDistanceLDU), lr:MotorMount
     (lr:motorUsage, lr:anchorCount) and lr:DriveWheel (lr:side, lr:wheelPart,
-    lr:effectiveGearRatio) nodes. Kit facts come from the knowledge graph only, so
+    lr:effectiveGearRatio) nodes. Part names of any kit are understood. Kit facts come from the knowledge graph only, so
     the design must not assert catalogue properties (e.g. lr:inKitQuantity,
     lr:hasToothCount, lr:hasHubProfile), lr:inventoryMode or schema axioms. Default prefixes need not be declared.
 
@@ -297,7 +372,7 @@ def validate_design_shacl(candidate_turtle: str) -> dict:
     Returns:
         {"conforms": bool, "violation_count": int, "violations": [{"source_shape": str,
         "focus_node": str | None, "result_path": str | None, "value_node": str | None,
-        "message": str}], "report_text": str}. Turtle errors, a missing lr:RobotDesign
+        "message": str}], "report_text": str, "inventory": what it was checked against}. Turtle errors, a missing lr:RobotDesign
         or kit-catalogue assertions are reported as single violations with
         source_shape "TurtleSyntaxError", "MissingRobotDesign" or "KitGraphOverride".
     """
@@ -319,7 +394,11 @@ def validate_design_shacl(candidate_turtle: str) -> dict:
             + (f"; and {len(offending) - 10} more" if len(offending) > 10 else ""),
         )
 
-    data = KG.merged + design
+    active = ACTIVE
+    data = active.graph + KG.catalogue.resolve(design, active.inventory)
+    if active.inventory.unlimited:
+        for robot in design.subjects(RDF.type, LR.RobotDesign):
+            data.add((robot, LR.inventoryMode, Literal("unlimited")))
     conforms, results, report_text = validate(
         data, shacl_graph=KG.shapes, ont_graph=KG.ontology, advanced=True
     )
@@ -337,14 +416,14 @@ def validate_design_shacl(candidate_turtle: str) -> dict:
         key=lambda v: (v["source_shape"] or "", v["focus_node"] or "", v["message"]),
     )
     return {"conforms": bool(conforms), "violation_count": len(violations),
-            "violations": violations, "report_text": report_text}
+            "violations": violations, "report_text": report_text, "inventory": active.inventory.describe()}
 
 
 @mcp.tool
 def list_remaining_parts(candidate_turtle: str = "", category: str | None = None) -> dict:
-    """List SPIKE Prime kit parts with quantities still available.
+    """List the parts of the inventory chosen with load_inventory, with quantities still available.
 
-    Without a candidate design this is the full kit inventory. With one, the
+    Without a candidate design this is the full inventory. With one, the
     lr:usedQuantity of every lr:PartUsage is summed per lr:usesPart and subtracted
     (a usage without lr:usedQuantity counts as 1); parts used beyond kit stock are
     flagged over_allocated, and used parts not in the kit are listed in unknown_parts.
@@ -361,11 +440,13 @@ def list_remaining_parts(candidate_turtle: str = "", category: str | None = None
         "type", "categories", "ldraw_id", "in_kit_quantity", "used_quantity",
         "remaining_quantity", "over_allocated", "connector_families", "tooth_count",
         "length_studs"}], "over_allocated_parts": [uri], "unknown_parts": [uri],
-        "totals": {"in_kit", "used", "remaining"}}, plus "error" on bad input.
+        "totals": {"in_kit", "used", "remaining"}, "inventory"}, plus "error" on bad input. With an
+        unlimited inventory the in-kit and remaining quantities are None.
     """
     def failure(message: str, **extra) -> dict:
         return {"total_unique_parts": 0, "category": category, "parts": [],
-                "over_allocated_parts": [], "unknown_parts": [], "error": message, **extra}
+                "over_allocated_parts": [], "unknown_parts": [], "error": message,
+                "inventory": ACTIVE.inventory.describe(), **extra}
 
     if category is not None:
         valid = part_categories()
@@ -377,15 +458,18 @@ def list_remaining_parts(candidate_turtle: str = "", category: str | None = None
     used: dict[URIRef, int] = {}
     if candidate_turtle.strip():
         try:
-            design = parse_candidate(candidate_turtle)
+            design = KG.catalogue.resolve(parse_candidate(candidate_turtle), ACTIVE.inventory)
         except Exception as exc:
             return failure(f"TurtleSyntaxError: {exc}")
         for usage in design.subjects(LR.usesPart, None):
             part = design.value(usage, LR.usesPart)
             quantity = design.value(usage, LR.usedQuantity)
-            used[part] = used.get(part, 0) + (int(quantity.toPython()) if quantity is not None else 1)
+            number = 1 if quantity is None else quantity.toPython()
+            if not isinstance(number, int) or number < 1:
+                return failure(f"{usage} has the quantity {quantity}. Use a whole number of 1 or more.")
+            used[part] = used.get(part, 0) + number
 
-    kit = KG.kit
+    kit, unlimited = ACTIVE.inventory.graph, ACTIVE.inventory.unlimited
     parts = []
     for part in kit.subjects(LR.inKitQuantity, None):
         cls = next(iter(kit.objects(part, RDF.type)), LR.Part)
@@ -400,10 +484,10 @@ def list_remaining_parts(candidate_turtle: str = "", category: str | None = None
             "type": compact(cls),
             "categories": chain,
             "ldraw_id": to_json(kit.value(part, LR.ldrawId)),
-            "in_kit_quantity": in_kit,
+            "in_kit_quantity": None if unlimited else in_kit,
             "used_quantity": n_used,
-            "remaining_quantity": in_kit - n_used,
-            "over_allocated": n_used > in_kit,
+            "remaining_quantity": None if unlimited else in_kit - n_used,
+            "over_allocated": not unlimited and n_used > in_kit,
             "connector_families": sorted(str(f) for f in kit.objects(part, LR.connectorFamily)),
             "tooth_count": to_json(kit.value(part, LR.hasToothCount)),
             "length_studs": to_json(kit.value(part, LR.hasLengthStuds)),
@@ -417,10 +501,11 @@ def list_remaining_parts(candidate_turtle: str = "", category: str | None = None
         "over_allocated_parts": [p["uri"] for p in parts if p["over_allocated"]],
         "unknown_parts": sorted(str(p) for p in used if p not in kit_parts),
         "totals": {
-            "in_kit": sum(p["in_kit_quantity"] for p in parts),
+            "in_kit": None if unlimited else sum(p["in_kit_quantity"] for p in parts),
             "used": sum(p["used_quantity"] for p in parts),
-            "remaining": sum(p["remaining_quantity"] for p in parts),
+            "remaining": None if unlimited else sum(p["remaining_quantity"] for p in parts),
         },
+        "inventory": ACTIVE.inventory.describe(),
     }
 
 
@@ -442,15 +527,27 @@ def load_library() -> dict[str, dict]:
     return library
 
 
-def kit_by_ldraw_id() -> dict[str, URIRef]:
-    return {str(ldraw_id): part for part, ldraw_id in KG.kit.subject_objects(LR.ldrawId)}
+def part_uri(ldraw_id: str) -> URIRef:
+    """The part in the inventory, or in any kit if the builder does not have it."""
+    if local := KG.catalogue.find(ldraw_id):
+        return ACTIVE.inventory.uri(local) or KG.catalogue.nodes[local][0]
+    return URIRef(f"urn:ldraw:{quote(ldraw_id, safe='')}")  # Unknown everywhere: the inventory cap rejects it.
+
+
+def is_motor(ldraw_id: str) -> bool:
+    local = KG.catalogue.find(ldraw_id)
+    return local is not None and "Motor" in class_chain(KG.catalogue.value(local, RDF.type))
 
 
 def connecting_pin() -> tuple[str, str]:
-    """(LDraw id, colour) of the kit's most plentiful two-stud friction pin, which joins two pin holes."""
-    pins = [(int(KG.kit.value(p, LR.inKitQuantity)), str(KG.kit.value(p, LR.ldrawId)),
-             str(KG.kit.value(p, LR.ldrawColorCode))) for p in KG.kit.subjects(RDF.type, LR.FrictionPin)]
-    _, ldraw_id, color = max(p for p in pins if assembler.is_two_stud_pin(p[1]))
+    """(LDraw id, colour) of the most plentiful two-stud friction pin, which joins two pin holes."""
+    parts = ACTIVE.inventory.graph
+    pins = [(int(parts.value(p, LR.inKitQuantity)), str(parts.value(p, LR.ldrawId)),
+             str(parts.value(p, LR.ldrawColorCode))) for p in parts.subjects(RDF.type, LR.FrictionPin)]
+    pins = [p for p in pins if assembler.is_two_stud_pin(p[1])]
+    if not pins:
+        raise assembler.AssemblyError("The inventory has no two-stud friction pin to join modules with.")
+    _, ldraw_id, color = max(pins)
     return ldraw_id, color
 
 
@@ -526,10 +623,9 @@ def place_modules(base_module: str, attachments: list[dict], library: dict) -> t
 
 def robot_turtle(name: str, modules: list, matings: list[dict], motor_anchors: list[tuple[str, int]]) -> str:
     """The assembled robot as an lr:RobotDesign: part totals, mated ports and measured motor mounts."""
-    uris = kit_by_ldraw_id()
     d = Namespace(f"urn:lego-kg-mcp:design:{quote(name, safe='')}#")
     g = Graph()
-    for prefix, ns in {"d": d, "lr": LR, "lrdata": LRDATA}.items():
+    for prefix, ns in {"d": d, "lr": LR, "lrdata": ACTIVE.inventory.namespace}.items():
         g.bind(prefix, ns)
     robot = d.robot
     g.add((robot, RDF.type, LR.RobotDesign))
@@ -542,19 +638,16 @@ def robot_turtle(name: str, modules: list, matings: list[dict], motor_anchors: l
             g.add((subject, LR[key], value if isinstance(value, URIRef) else Literal(value)))
         return subject
 
-    def kit_uri(ldraw_id: str) -> URIRef:  # An unknown part keeps a non-kit URI, so the inventory cap rejects it.
-        return uris.get(ldraw_id, URIRef(f"urn:ldraw:{quote(ldraw_id, safe='')}"))
-
     usages = {}
     # Every motor needs its own mount, so motors get one usage each and other parts one per kind.
     for n, (ldraw_id, anchors) in enumerate(motor_anchors, 1):
-        usage = node(f"motor_{n}", LR.PartUsage, LR.hasPartUsage, usesPart=kit_uri(ldraw_id), usedQuantity=1)
+        usage = node(f"motor_{n}", LR.PartUsage, LR.hasPartUsage, usesPart=part_uri(ldraw_id), usedQuantity=1)
         node(f"mount_{n}", LR.MotorMount, LR.hasMotorMount, motorUsage=usage, anchorCount=anchors)
         usages.setdefault(ldraw_id, usage)
     motors = Counter(ldraw_id for ldraw_id, _ in motor_anchors)
     for ldraw_id, total in sorted((Counter(p.ldraw_id for m in modules for p in m.parts) - motors).items()):
         usages[ldraw_id] = node(f"part_{ldraw_id}", LR.PartUsage, LR.hasPartUsage,
-                                usesPart=kit_uri(ldraw_id), usedQuantity=total)
+                                usesPart=part_uri(ldraw_id), usedQuantity=total)
     for mating in matings:
         ends = {key: usages[mating[part]] for key, part in (("fromUsage", "from_part"), ("toUsage", "to_part"))
                 if mating[part]}
@@ -610,7 +703,10 @@ def write_outputs(filename: str, modules: list, library: dict) -> tuple[Path, Pa
 
 @mcp.tool
 def list_subassemblies() -> dict:
-    """List the pre-built, collision-checked SPIKE Prime sub-assemblies and their attachment ports.
+    """List the pre-built, collision-checked sub-assemblies and their attachment ports.
+
+    They are made from SPIKE Prime 45678-1 parts. With another inventory assemble_and_collide
+    reports which parts are missing.
 
     Use the module and port names with assemble_and_collide. Positions are in LDraw units in the
     module's own frame (20 LDU = 1 stud, +X right, +Y down, +Z front); axis points out of the port.
@@ -652,8 +748,8 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
 
     Each attached module is moved so that from_port meets to_port face to face (same position,
     opposite axes). Any other ports that line up are mated too, and a connecting friction pin is
-    added at every pair of Pin ports and counted against the kit. The combined robot is then
-    checked for kit inventory, hub ports, connector families and motor mounts (SHACL), for
+    added at every pair of Pin ports and counted against the inventory. The combined robot is then
+    checked for the stock chosen with load_inventory, hub ports, connector families and motor mounts (SHACL), for
     interpenetrating parts (BrickNet) and for tipping or falling apart (PyBullet), and written
     as a multi-step LDraw file. Call list_subassemblies first for module and port names.
 
@@ -673,7 +769,7 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
         robot with BrickLink Studio's part ids), "simstudio_ldr_path": str | None (same robot for
         SimStudio's physics: cables removed, motor drive hubs as separate parts), "connections":
         [mated port pairs],
-        "problems": [every reason ok is false], "warnings": [str]}. The file is written even when
+        "problems": [every reason ok is false], "warnings": [str], "inventory"}. The file is written even when
         checks fail, so the problem can be looked at. If the request itself is invalid, nothing is
         written and shacl has one "AssemblyRequestError" violation.
     """
@@ -682,7 +778,7 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
                 "collision_count": None, "collisions": [],
                 "stability": {"checked": False, "stable": None, "message": "Not assembled."},
                 "ldr_path": None, "studio_ldr_path": None, "simstudio_ldr_path": None, "connections": [],
-                "problems": [message], "warnings": []}
+                "problems": [message], "warnings": [], "inventory": ACTIVE.inventory.describe()}
 
     if assembler is None:
         return rejected(f"assemble_and_collide needs bricknet and brickagent in the server's Python "
@@ -700,10 +796,8 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
 
     bodies, unchecked = assembler.to_bodies(modules)
     graph = assembler.joint_graph(bodies)
-    uris = kit_by_ldraw_id()
     motors = [(b.part.ldraw_id, assembler.anchor_count(bodies, graph, i)) for i, b in enumerate(bodies)
-              if b.part.ldraw_id in uris
-              and "Motor" in class_chain(KG.kit.value(uris[b.part.ldraw_id], RDF.type))]
+              if is_motor(b.part.ldraw_id)]
     shacl = validate_design_shacl(
         robot_turtle(output_filename.removesuffix(".ldr"), modules, matings, motors))
     collisions = assembler.find_collisions(bodies)
@@ -739,7 +833,8 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
             "stability": stability, "ldr_path": str(path),
             "studio_ldr_path": str(studio_path) if studio_path else None,
             "simstudio_ldr_path": str(simstudio_path) if simstudio_path else None,
-            "connections": matings, "problems": problems, "warnings": warnings}
+            "connections": matings, "problems": problems, "warnings": warnings,
+            "inventory": shacl["inventory"]}
 
 
 if __name__ == "__main__":
