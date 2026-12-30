@@ -247,6 +247,24 @@ def test_design_cannot_override_kit_stock():
     assert "lrdata:part_54696 lr:inKitQuantity" in result["violations"][0]["message"]
 
 
+@pytest.mark.parametrize("extra, predicate", [
+    ("d:hub2 lr:hasHubProfile d:profile .", "lr:hasHubProfile"),
+    ("d:profile lr:hasPortGroup d:ports .", "lr:hasPortGroup"),
+    ('d:ports lr:portLabel "G" .', "lr:portLabel"),
+    ("d:ports lr:acceptsDevice lr:Motor .", "lr:acceptsDevice"),
+    ("d:ports lr:groupPortType lr:LPF2Port .", "lr:groupPortType"),
+    ("d:port lr:portProtocol lr:LPF2 .", "lr:portProtocol"),
+    ("d:hub2 lr:inKit d:kit .", "lr:inKit"),
+    ('d:kit lr:setNumber "45678-1" .', "lr:setNumber"),
+    ('d:rover lr:inventoryMode "unlimited" .', "lr:inventoryMode"),
+])
+def test_design_cannot_invent_hub_ports_or_lift_the_stock_limit(extra, predicate):
+    result = call("validate_design_shacl", candidate_turtle=VALID_TWO_MOTOR_DESIGN + extra)
+    assert result["conforms"] is False
+    [found] = result["violations"]
+    assert found["source_shape"] == "KitGraphOverride" and f" {predicate} " in found["message"]
+
+
 # --- list_remaining_parts ---------------------------------------------------------
 
 def test_full_kit_inventory():

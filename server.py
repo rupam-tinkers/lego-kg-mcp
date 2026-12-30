@@ -75,11 +75,14 @@ READ_QUERY_FORMS = {"SelectQuery": "SELECT", "AskQuery": "ASK"}
 
 # A candidate design may only describe its own design nodes. These predicates
 # state kit-catalogue facts or schema axioms; asserting them could fake stock,
-# tooth counts or class membership and so bypass the SHACL guardrails.
+# tooth counts, hub ports or class membership, or lift the stock limits, and so
+# bypass the SHACL guardrails.
 PROTECTED_PREDICATES = {
     LR.inKitQuantity, LR.rebrickablePartNum, LR.ldrawId, LR.partName, LR.colorName,
     LR.ldrawColorCode, LR.hasToothCount, LR.hasLengthStuds, LR.portCount, LR.hasPortType,
     LR.acceptsConnector, LR.meshesWith,
+    LR.inKit, LR.setNumber, LR.portProtocol, LR.hasHubProfile, LR.hasPortGroup,
+    LR.groupPortType, LR.acceptsDevice, LR.portLabel, LR.inventoryMode,
     RDFS.subClassOf, RDFS.subPropertyOf, RDFS.domain, RDFS.range,
     OWL.equivalentClass, OWL.equivalentProperty, OWL.sameAs,
 }
@@ -274,7 +277,7 @@ def query_kg_sparql(sparql_query: str) -> dict:
 def validate_design_shacl(candidate_turtle: str) -> dict:
     """Validate a candidate robot design against the kit and the SHACL constraints.
 
-    Checks inventory caps, the hub's 6 LPF2 ports, connector/socket family matches,
+    Checks inventory caps, the hub's ports, connector/socket family matches,
     gear-mesh centre distances, two-point motor mounts and symmetric drive wheels
     (ontology/constraints.shacl.ttl). Fix every violation and validate again until
     "conforms" is true.
@@ -286,7 +289,7 @@ def validate_design_shacl(candidate_turtle: str) -> dict:
     (lr:motorUsage, lr:anchorCount) and lr:DriveWheel (lr:side, lr:wheelPart,
     lr:effectiveGearRatio) nodes. Kit facts come from the knowledge graph only, so
     the design must not assert catalogue properties (e.g. lr:inKitQuantity,
-    lr:hasToothCount) or schema axioms. Default prefixes need not be declared.
+    lr:hasToothCount, lr:hasHubProfile), lr:inventoryMode or schema axioms. Default prefixes need not be declared.
 
     Args:
         candidate_turtle: The candidate design as a Turtle document.
