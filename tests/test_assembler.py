@@ -21,6 +21,8 @@ import server  # noqa: E402
 needs_physics = pytest.mark.skipif(server.assembler is None, reason="bricknet / brickagent not installed")
 needs_ldraw = pytest.mark.skipif(not (server.LDRAW_DIR / "parts").is_dir(), reason="no LDraw parts library")
 BASE = "DriveBase_2Wheel"
+HAS_EV3 = "EV3_DriveBase" in json.loads((server.LEGO_SUBASSEMBLIES_DIR / "ports.json").read_text())
+needs_ev3 = pytest.mark.skipif(not HAS_EV3, reason="this lego-subassemblies-ldr has no EV3 modules yet")
 PIN = "61332"
 
 
@@ -70,7 +72,7 @@ def library_ids(*modules) -> Counter:
 def test_list_subassemblies_mirrors_the_manifest():
     result = call("list_subassemblies")
     manifest = json.loads((server.LEGO_SUBASSEMBLIES_DIR / "ports.json").read_text())
-    assert result["ok"] and result["count"] == len(manifest) == 5
+    assert result["ok"] and result["count"] == len(manifest) >= 5
     for module in result["subassemblies"]:
         assert module["ports"] == manifest[module["name"]]["ports"]
         assert module["port_count"] == len(module["ports"])
@@ -325,6 +327,45 @@ def test_front_heavy_robot_tips_over():
     assert result["shacl"]["conforms"] and result["collision_count"] == 0
     assert result["ok"] is False and result["stability"]["stable"] is False
     assert result["stability"]["support_margin_ldu"] < 0 and "tips over" in result["stability"]["message"]
+
+
+# --- EV3 ----------------------------------------------------------------------------
+
+EV3_LIFT = attach("EV3_ArmLift", "rear_right", "rear_left", "EV3_DriveBase")
+EV3_SENSOR = attach("EV3_ColorSensorMount", "rear_left", "front_lower_left", "EV3_DriveBase")
+
+
+@needs_physics
+@needs_ev3
+def test_ev3_rover_passes_every_check_with_one_ev3_set():
+    assert call("load_inventory", mode="single_kit", kit_ids=["31313-1"])["ok"]
+    result = call("assemble_and_collide", base_module="EV3_DriveBase", attachments=[EV3_LIFT, EV3_SENSOR],
+                  output_filename="ev3_rover.ldr")
+    assert result["ok"] and result["problems"] == [] and result["warnings"] == [], result["problems"]
+    assert {c["connecting_pin"] for c in result["connections"]} == {"2780"} and len(result["connections"]) == 5
+    assert 550 < result["stability"]["mass_g"] < 650 and result["stability"]["support_margin_ldu"] > 60
+
+    program = call("generate_pybricks_stub", design=result["ldr_path"], attachment_limit_deg=50)
+    assert program["ok"], program
+    assert (program["hub"], program["wheel_diameter_mm"], program["axle_track_mm"]) == ("EV3Brick", 43.2, 112.0)
+    assert {role: d["port"] for role, d in program["ports"].items()} == {
+        "left_motor": "B", "right_motor": "C", "attachment_1": "A", "color_sensor": "1"}
+
+
+@needs_physics
+@needs_ev3
+def test_spike_set_cannot_build_the_ev3_rover():
+    result = call("assemble_and_collide", base_module="EV3_DriveBase", attachments=[])
+    assert result["ok"] is False and "lrsh:InventoryCapShape" in shapes(result)
+
+
+@needs_physics
+def test_output_hub_holes_of_ev3_motors_do_not_hold_the_motor():
+    ba, hub = pytest.importorskip("brickagent"), server.assembler.on_output_hub
+    large = [c for c in ba.connectors("95658") if c.type == "socket"]
+    assert sorted(tuple(map(round, c.at)) for c in large if hub("95658", c)) == [
+        (x, y, z) for x in (-20, 20) for y, z in ((-20, 0), (0, -20), (0, 20), (20, 0))]
+    assert not any(hub("99455", c) for c in ba.connectors("99455"))
 
 
 @needs_physics

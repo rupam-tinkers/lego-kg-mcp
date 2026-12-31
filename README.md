@@ -39,7 +39,7 @@ The agent asks which LEGO sets you have before it designs anything, and calls `l
 - **Unlimited** lifts the quantities only. Ports, plugs, gears and motor mounts are still checked.
 - **Nothing is assumed:** until a choice is made, the other tools answer that the agent has to ask you. The choice lasts until the next call or a server restart, and a server has one choice at a time.
 - **Older and newer versions** of a part that do the same job count as one part, for example the friction pins 61332 and 2780. Pins with and without friction do not. `other_versions` says where a drawing shows a different version than you have.
-- **Modules:** `list_subassemblies` says which pre-built modules your parts can build, and what is missing for the others. They were made from SPIKE Prime parts, so the EV3 set alone can build only the gearbox.
+- **Modules:** `list_subassemblies` says which pre-built modules your parts can build, and what is missing for the others. Modules whose names start with `EV3_` are made from the EV3 set; the others are made from SPIKE Prime parts, and of those the EV3 set can build only the gearbox.
 
 ## Setup
 
@@ -115,13 +115,15 @@ With the current library, on `DriveBase_2Wheel`:
 | `SimpleGrabber` on `front_hub_upper_*`, or `RackPinionLift` on `front_hub_lower_*` | Tips forward: the centre of mass is up to 2 LDU past the wheels |
 | `SimpleGrabber` `rear_lower_*` on `front_hub_middle_*` | Passes: the grabber rests on the ground |
 
+For the EV3 set, on `EV3_DriveBase`: `EV3_ArmLift` (`rear_right` on `rear_left`) and `EV3_ColorSensorMount` (`rear_left` on `front_lower_left`) together pass every check.
+
 For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_critique_log.md): a rover rejected by the checks, fixed, then improved after looking at a Blender render.
 
 ### What the checks do not cover
 
 - **Joint strength.** Joined parts count as one rigid body, so the gravity check finds tipping and loose parts, not joints that would bend or pull out.
 - **Motion.** Modules are checked in the pose they are drawn in, not over the stroke of a lift or grabber, and not while driving or carrying a load.
-- **Exact weight.** The hub with battery, motors and Color Sensor use BrickLink catalogue weights; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
+- **Exact weight.** The hubs, motors and Color Sensors use BrickLink catalogue weights, with six AA batteries in the EV3 Brick; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
 - **Cables.** They are in the drawings but not in the collision check. Render the robot and look: LDraw draws them in one fixed shape, and a motor needs room for its cable to turn.
 
 ## Starter program
@@ -135,7 +137,7 @@ The program beeps, prints each sensor once and drives 30 cm forward. It is writt
 - **Hubs:** SPIKE Prime, Robot Inventor and MINDSTORMS EV3, with the [Pybricks](https://pybricks.com) firmware. It does not run with LEGO's own software.
 - **Input:** a drawing from `assemble_and_collide`, or a Turtle design. The wheel size, wheel distance and gears are read from it. A Turtle design has no positions, so it needs `axle_track_mm`.
 - **Ports:** drive motors get B and C, other motors and sensors the first free port that fits. Use `port_map` to match your cables.
-- **Safety:** the robot drives at 200 mm/s at most. Attachment motors do not move by themselves; `move_to()` keeps them within `attachment_limit_deg` of where they start and lets go when they are stuck. For `RackPinionLift` use at most 120: turning it further breaks the lift.
+- **Safety:** the robot drives at 200 mm/s at most. Attachment motors do not move by themselves; `move_to()` keeps them within `attachment_limit_deg` of where they start and lets go when they are stuck. For `RackPinionLift` use at most 120: turning it further breaks the lift. For `EV3_ArmLift` start with the arm level and use 50.
 - **First run:** hold the robot with its wheels off the ground. If it spins on the spot, change the direction of one motor, as the comment in the program says.
 
 The tests run every program against a stand-in for Pybricks. That shows the program is valid, not that a robot drives well.

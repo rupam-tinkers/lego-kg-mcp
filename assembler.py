@@ -34,7 +34,7 @@ CONTACT_TOLERANCE = 0.05  # LDU; a larger one would count part of a wheel's curv
 NARROW_MARGIN = 10.0  # LDU (half a stud) between the centre of mass and the tipping edge
 PORT_TOLERANCE = 0.01  # LDU
 
-# The kit's motors and Color Sensor are LDraw shortcuts "body + coiled cable", and BrickNet only
+# SPIKE Prime's motors and Color Sensor are LDraw shortcuts "body + coiled cable", and BrickNet only
 # ships colliders for the rigid bodies: {LDraw id: (BrickNet stem, body origin along the part's Z)}.
 # The cable is flexible, so it is not collision-checked.
 COLLIDER_BODY = {
@@ -42,6 +42,7 @@ COLLIDER_BODY = {
     "54675c01": ("54675", 0.0),
     "37308c01": ("37308", -49.0),
     "39370": ("39370c01", 0.0),  # The castor socket's collider includes its ball ...
+    "95646c01": ("95646", 0.0),  # EV3 Brick with six AA batteries; the rechargeable one is 18 LDU thicker.
 }
 IDENTITY = np.eye(4)
 
@@ -53,6 +54,10 @@ MASS_GRAMS = {
     "54696p01c01": 49.5,
     "54675c01": 71.0,
     "37308c01": 12.9,
+    "95646c01": 180.0 + 6 * 23,  # EV3 Brick plus six AA alkaline batteries
+    "95658": 80.7,
+    "99455": 38.3,
+    "95650": 13.7,
 }
 CASTOR_BALL, CASTOR_SOCKET, CASTOR_DROP = "52629", "39370", 46.0  # ... seated this far down its Y.
 
@@ -345,6 +350,16 @@ def loose_modules(modules: list[Module], bodies: list[Body], graph) -> list[str]
         reached = grown
 
 
+def on_output_hub(motor: str, hole) -> bool:
+    """Whether a motor's pin hole turns with its output instead of being part of the housing."""
+    x, y, z = hole.at
+    if motor == "95658":  # EV3 large: four holes around the shaft, which runs along X.
+        return abs(hole.axis[0]) > 0.9 and np.hypot(y, z) < 25
+    if motor == "99455":  # EV3 medium: only the cross hole turns.
+        return False
+    return y < -35 and abs(hole.axis[1]) > 0.9  # SPIKE: holes along the shaft at y = -40.
+
+
 def anchor_count(bodies: list[Body], graph, motor: int) -> int:
     """Pins that fix a motor's housing to at least one other part (its output hub does not count)."""
     neighbours: dict[int, list[tuple[int, int]]] = {}  # part -> (own connector, other part)
@@ -355,8 +370,7 @@ def anchor_count(bodies: list[Body], graph, motor: int) -> int:
     anchors = set()
     for own, pin in neighbours.get(motor, ()):
         hole = holes[own]
-        on_output_hub = hole.at[1] < -35 and abs(hole.axis[1]) > 0.9  # Holes along the shaft at y = -40.
-        if hole.type == "socket" and not on_output_hub and any(j != motor for _, j in neighbours[pin]):
+        if hole.type == "socket" and not on_output_hub(bodies[motor].stem, hole) and any(j != motor for _, j in neighbours[pin]):
             anchors.add(pin)
     return len(anchors)
 

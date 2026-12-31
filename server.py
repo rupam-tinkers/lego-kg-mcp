@@ -1039,7 +1039,8 @@ def generate_pybricks_stub(design: str, port_map: dict[str, str] | None = None,
         gear_ratio: Motor turns for one wheel turn. Needed for a drawing whose motors are not on the
             wheel axles.
         attachment_limit_deg: How far attachment motors may turn each way from where they start, 1 to 360.
-            For RackPinionLift use at most 120: turning it further breaks the lift.
+            For RackPinionLift use at most 120: turning it further breaks the lift. For EV3_ArmLift
+            use 50, and start with the arm level.
         output_filename: Plain file name ending in .py, written to the server's outputs/ folder.
 
     Returns:

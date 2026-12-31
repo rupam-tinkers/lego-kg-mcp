@@ -212,14 +212,17 @@ def modules() -> dict[str, dict]:
     return {m["name"]: m for m in call("list_subassemblies")["subassemblies"]}
 
 
-def test_spike_prime_builds_every_module():
-    assert all(m["buildable"] and not m["missing_parts"] and not m["other_versions"] for m in modules().values())
+def test_spike_prime_builds_every_spike_module():
+    assert all(m["buildable"] and not m["missing_parts"] and not m["other_versions"]
+               for name, m in modules().items() if not name.startswith("EV3_"))
 
 
-def test_ev3_builds_only_the_gearbox():
+def test_ev3_builds_its_own_modules_and_the_gearbox():
     """Counted by hand from the module files and the 31313-1 parts list."""
     load("single_kit", "31313-1")
     found = modules()
+    ev3 = {name: found.pop(name) for name in list(found) if name.startswith("EV3_")}
+    assert all(m["buildable"] and not m["other_versions"] for m in ev3.values())
     short = {name: {p["part"]: (p["needed"], p["available"]) for p in m["missing_parts"]} for name, m in found.items()}
     assert short == {
         "ColorSensorMount": {"37308": (1, 0), "14720": (1, 0)},
