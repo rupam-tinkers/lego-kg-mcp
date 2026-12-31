@@ -1,7 +1,7 @@
 """lego-kg-mcp: ground LEGO robotics designs in the lego-robotics-kg knowledge graph.
 
 A FastMCP server (stdio by default) exposing four tools over the
-lego-robotics-kg repository and two over the lego-subassemblies-ldr library:
+lego-robotics-kg repository, two over the lego-subassemblies-ldr library and one for programs:
 
 * load_inventory        choose the parts: one set, several sets plus loose parts, or unlimited
 * query_kg_sparql       read-only SPARQL SELECT / ASK over ontology + inventory
@@ -9,12 +9,13 @@ lego-robotics-kg repository and two over the lego-subassemblies-ldr library:
 * list_remaining_parts  the inventory, optionally net of a candidate design
 * list_subassemblies    pre-built modules and their attachment ports
 * assemble_and_collide  snap modules together, then check SHACL, collisions and gravity
+* generate_pybricks_stub  a first Pybricks program for a finished robot
 
 The checkouts are located via the LEGO_KG_DIR and LEGO_SUBASSEMBLIES_DIR environment
 variables, defaulting to sibling directories named after the repositories. LDRAW_DIR
 (default ~/.ldraw) is the LDraw parts library, only needed for the SimStudio copies.
 assemble_and_collide also needs bricknet and brickagent (assembler.py); without them the
-other five tools still work.
+other six tools still work.
 
 The server starts without an inventory, and the tools that need one say so. The choice lives in this
 process: one server serves one builder, and a restart forgets it.
@@ -40,6 +41,9 @@ from rdflib.namespace import OWL, RDF, RDFS, XSD
 from rdflib.plugins.sparql import prepareQuery
 
 from inventory import COMBINED, KIT_DATA, LR, MODES, Catalogue, Inventory, InventoryError, local_name, read_kits, read_parts_file
+
+import starter_code
+from starter_code import Device, Robot, StarterCodeError
 
 try:
     import assembler
@@ -894,6 +898,180 @@ def assemble_and_collide(base_module: str, attachments: list[dict],
             "connections": matings, "problems": problems, "warnings": warnings,
             "other_versions": named_parts(Counter(p.ldraw_id for m in modules for p in m.parts))[1],
             "inventory": shacl["inventory"]}
+
+
+# --- starter program ----------------------------------------------------------------
+
+def is_a(local: str, cls: str) -> bool:
+    return cls in class_chain(KG.catalogue.value(local, RDF.type))
+
+
+def robot_parts(design: str) -> tuple[Counter, list[tuple[str, tuple]], Graph | None]:
+    """({part: quantity}, [(part, position)] for a drawing, graph for a Turtle design), with parts as local names."""
+    if design.strip().lower().endswith(".ldr") and "\n" not in design.strip():
+        path = Path(design.strip()).expanduser()
+        found = Counter({local: n for number, n in read_parts_file(path).items()
+                         if (local := KG.catalogue.find(number))})
+        placed = []
+        for words in (line.split(None, 14) for line in path.read_text(errors="replace").splitlines()):
+            if len(words) == 15 and words[0] == "1" and (local := KG.catalogue.find(words[14])):
+                placed.append((local, tuple(float(n) for n in words[2:5])))
+        return found, placed, None
+    graph = parse_candidate(design)
+    if (None, RDF.type, LR.RobotDesign) not in graph:
+        raise StarterCodeError("Give the full path of an .ldr file, or a Turtle design with an lr:RobotDesign node.")
+    found = Counter()
+    for usage, part in graph.subject_objects(LR.usesPart):
+        if local := KG.catalogue.local(part):
+            quantity = graph.value(usage, LR.usedQuantity)
+            found[local] += int(quantity.toPython()) if quantity is not None else 1
+    return found, [], graph
+
+
+def read_robot(design: str, axle_track_mm: float | None, gear_ratio: float | None) -> tuple[Robot, list]:
+    """The robot's layout, and its hub's port groups as (labels, takes motors, takes sensors)."""
+    parts, placed, graph = robot_parts(design)
+    number, name = part_number, lambda local: to_json(KG.catalogue.value(local, LR.partName))
+    hubs = [local for local in parts if is_a(local, "ControllerHub")]
+    if len(hubs) != 1 or parts[hubs[0]] != 1:
+        raise StarterCodeError(f"The robot needs exactly one hub; it has {sum(parts[h] for h in hubs)}.")
+    profile = KG.catalogue.value(hubs[0], LR.hasHubProfile)
+    profile_name = str(profile).rsplit("#", 1)[-1]
+    if profile_name not in starter_code.HUBS:
+        raise StarterCodeError(f"There is no starter program for {name(hubs[0])} yet. Supported: SPIKE Prime, "
+                               "Robot Inventor and MINDSTORMS EV3.")
+    hub_class, module = starter_code.HUBS[profile_name]
+    robot = Robot(starter_code.HUB_CLASS_BY_PART.get(number(hubs[0]), hub_class), module, [])
+    groups, hub_plugs = [], set()
+    for group in KG.ontology.objects(profile, LR.hasPortGroup):
+        takes = set(KG.ontology.objects(group, LR.acceptsDevice))
+        groups.append(({str(p) for p in KG.ontology.objects(group, LR.portLabel)}, LR.Motor in takes, LR.Sensor in takes))
+        hub_plugs |= set(KG.ontology.objects(group, LR.groupPortType))
+    for local in parts:
+        if is_a(local, "Motor") or is_a(local, "Sensor"):
+            part, graph_of_part = KG.catalogue.nodes[local]
+            if not hub_plugs & set(graph_of_part.objects(part, LR.hasPortType)):
+                raise StarterCodeError(f"{name(local)} does not fit the plugs of this hub.")
+
+    motors = sorted(local for local in parts.elements() if is_a(local, "Motor"))
+    wheel, drive = None, []
+    if graph is None:
+        at = {kind: [(p, xyz) for p, xyz in placed if is_a(p, kind)] for kind in ("Motor", "WheelHub")}
+        if pair := starter_code.drive_wheels(at["WheelHub"], at["Motor"]):
+            wheel, track, direct = pair
+            axle_track_mm = axle_track_mm or round(track * starter_code.LDU_MM, 1)
+            if direct:
+                drive = [at["Motor"][i][0] for i in direct]
+            elif gear_ratio is None:
+                raise StarterCodeError("The motors do not sit on the wheel axles, so the drawing does not show the "
+                                       "gear ratio. Give gear_ratio (3 for a 12-tooth gear driving a 36-tooth gear).")
+    else:
+        sides = {str(graph.value(w, LR.side)): w for w in graph.subjects(RDF.type, LR.DriveWheel)}
+        if {"left", "right"} <= set(sides):
+            wheel = KG.catalogue.local(graph.value(sides["left"], LR.wheelPart))
+            stated = graph.value(sides["left"], LR.effectiveGearRatio)
+            gear_ratio = gear_ratio or (float(stated) if stated is not None else None)
+            if axle_track_mm is None:
+                raise StarterCodeError("Give axle_track_mm: the distance between the middles of the left and right "
+                                       "wheel in millimetres. One stud is 8 mm.")
+    if wheel:
+        if not drive:  # The design does not say which motors drive: take two of the same kind.
+            pairs = [m for m, n in Counter(motors).items() if n >= 2]
+            if len(pairs) != 1:
+                raise StarterCodeError("It is not clear which two motors drive the wheels: "
+                                       f"the robot has {len(motors)} motor(s), {len(pairs)} kind(s) in pairs.")
+            drive = pairs * 2
+        meshes = []
+        for mesh in graph.subjects(RDF.type, LR.GearMesh) if graph is not None else ():
+            ends = [KG.catalogue.local(graph.value(mesh, p)) for p in (LR.driverPart, LR.drivenPart)]
+            teeth = [to_json(KG.catalogue.value(e, LR.hasToothCount)) for e in ends if e]
+            if len(teeth) == 2 and all(teeth):
+                meshes.append(tuple(teeth))
+        if gear_ratio is not None and not 0.02 <= gear_ratio <= 50:
+            raise StarterCodeError("gear_ratio must be between 0.02 and 50: turns of the motor for one turn of the wheel.")
+        if not 10 <= axle_track_mm <= 1000:
+            raise StarterCodeError("axle_track_mm must be between 10 and 1000.")
+        robot.gears = starter_code.gears_for(gear_ratio or 1.0, sorted(set(meshes)))
+        robot.axle_track_mm = axle_track_mm
+        robot.wheel_diameter_mm = starter_code.wheel_diameter(
+            [(number(p), name(p)) for p in parts], (number(wheel), name(wheel)))
+        if robot.wheel_diameter_mm is None:
+            raise StarterCodeError(f"The diameter of {name(wheel)} is not known. Add its tyre to the design.")
+        for role, local in zip(("left_motor", "right_motor"), drive):
+            motors.remove(local)
+            robot.devices.append(Device(role, name(local), True))
+    else:
+        robot.notes.append("No pair of drive wheels found, so the program does not drive.")
+    for n, local in enumerate(motors, 1):
+        robot.devices.append(Device(f"attachment_{n}", name(local), True))
+    seen: Counter = Counter()
+    for local in sorted(local for local in parts.elements() if is_a(local, "Sensor")):
+        cls = class_chain(KG.catalogue.value(local, RDF.type))[0]
+        code = starter_code.SENSOR_BY_PART.get(number(local)) or starter_code.SENSORS.get((module, cls))
+        role = re.sub(r"(?<!^)(?=[A-Z])", "_", code[0] if code else cls).lower()
+        seen[role] += 1
+        role += f"_{seen[role]}" if seen[role] > 1 else ""
+        if not code:
+            robot.notes.append(f"{name(local)} is not used in the program: its Pybricks class is not known.")
+        robot.devices.append(Device(role, name(local), False, code=code))
+    return robot, groups
+
+
+@mcp.tool
+def generate_pybricks_stub(design: str, port_map: dict[str, str] | None = None,
+                           axle_track_mm: float | None = None, gear_ratio: float | None = None,
+                           attachment_limit_deg: int = 90, output_filename: str = "starter.py") -> dict:
+    """Write a first Pybricks program for a finished robot: ports, wheel size, drive base and sensors.
+
+    The program beeps, prints each sensor once and drives 30 cm forward. Attachment motors do not
+    move by themselves; move_to() keeps them within a limit and lets go when they are stuck. It
+    works on SPIKE Prime, Robot Inventor and MINDSTORMS EV3 hubs with the Pybricks firmware, not
+    with LEGO's own software: ask the user which one the hub has. This tool does not check the
+    design; do that first with validate_design_shacl or assemble_and_collide.
+
+    Args:
+        design: The full path of an .ldr file from assemble_and_collide, or a Turtle lr:RobotDesign.
+            A drawing also gives the distance between the wheels. Its front must be +Z.
+        port_map: Ports by role, e.g. {"left_motor": "B", "right_motor": "C", "attachment_1": "A",
+            "color_sensor": "D"}. Roles that are left out get a free port. Ask the user which cables
+            go where, or tell them which ports to use.
+        axle_track_mm: Distance between the middles of the left and right wheel. Needed for Turtle.
+        gear_ratio: Motor turns for one wheel turn. Needed for a drawing whose motors are not on the
+            wheel axles.
+        attachment_limit_deg: How far attachment motors may turn each way from where they start, 1 to 360.
+            For RackPinionLift use at most 120: turning it further breaks the lift.
+        output_filename: Plain file name ending in .py, written to the server's outputs/ folder.
+
+    Returns:
+        {"ok": True, "code": str, "path": str, "hub": str, "ports": {role: {"port", "part"}},
+        "wheel_diameter_mm": float | None, "axle_track_mm": float | None, "gears": [motor teeth,
+        wheel teeth], "notes": [str]}, or {"ok": False, "error": str}.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9][\w-]*\.py", output_filename, re.ASCII):
+        return {"ok": False, "error": f"output_filename {output_filename!r} must be a plain file name ending in .py."}
+    if not 1 <= attachment_limit_deg <= 360:
+        return {"ok": False, "error": "attachment_limit_deg must be between 1 and 360."}
+    try:
+        robot, groups = read_robot(design, axle_track_mm, gear_ratio)
+        starter_code.assign_ports(robot.devices, groups, port_map)
+    except (StarterCodeError, InventoryError) as exc:
+        return {"ok": False, "error": str(exc)}
+    except Exception as exc:  # rdflib's Turtle parser raises several types.
+        return {"ok": False, "error": f"The design cannot be read: {exc}"}
+    single_line = design.strip()
+    title = Path(single_line).name if "\n" not in single_line and single_line.endswith(".ldr") else "a robot design"
+    code = starter_code.write_program(title, robot, attachment_limit_deg)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUTPUT_DIR / output_filename
+    path.write_text(code, newline="\n")
+    notes = [*robot.notes, "The hub needs the Pybricks firmware; this program does not run with LEGO's own software.",
+             "Not tested on a robot. Do the first run with the wheels off the ground."]
+    if any(d.role.startswith("attachment") for d in robot.devices):
+        notes.append("Put each attachment in the middle of its travel before starting the program.")
+    return {"ok": True, "code": code, "path": str(path), "hub": robot.hub_class,
+            "ports": {d.role: {"port": d.port, "part": d.name} for d in robot.devices},
+            "wheel_diameter_mm": robot.wheel_diameter_mm, "axle_track_mm": robot.axle_track_mm,
+            "gears": list(robot.gears), "notes": notes}
 
 
 if __name__ == "__main__":

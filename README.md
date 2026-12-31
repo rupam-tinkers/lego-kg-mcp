@@ -14,6 +14,7 @@ It lets an LLM ground a robot design in real parts and real physics: look parts 
 | `list_remaining_parts(candidate_turtle="", category=None)` | The chosen parts with `in_kit` / `used` / `remaining` per part, over-allocation flags, and an optional robotics-class filter (`Motor`, `Sensor`, `Transmission`, `KinematicLink`, `JointConnector`, …). | `{total_unique_parts, category, parts, over_allocated_parts, unknown_parts, totals}` |
 | `list_subassemblies()` | The pre-built modules with their `.ldr` paths, part counts and attachment ports, and whether your parts can build them. | `{ok, library_dir, count, subassemblies: [{name, title, ldr_path, part_count, unique_parts, port_count, ports, buildable, missing_parts, other_versions}], inventory, note}` |
 | `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, simstudio_ldr_path, connections, problems, warnings, other_versions}` |
+| `generate_pybricks_stub(design, port_map=None, axle_track_mm=None, gear_ratio=None, attachment_limit_deg=90, output_filename="starter.py")` | Writes a first Pybricks program for a finished robot. See [Starter program](#starter-program). | `{ok, code, path, hub, ports, wheel_diameter_mm, axle_track_mm, gears, notes}` |
 
 Bad input comes back as data, not exceptions: SPARQL errors as `ok: false`, Turtle errors as a `TurtleSyntaxError` violation, a design with no `lr:RobotDesign` as `MissingRobotDesign`, a design that tries to assert kit facts (e.g. its own `lr:inKitQuantity` or hub ports) or lift the stock limits (`lr:inventoryMode`) as `KitGraphOverride`, and an assembly request with an unknown module, port or file name as `AssemblyRequestError`.
 
@@ -59,7 +60,7 @@ python -m bricknet fetch-meshes
 pytest
 ```
 
-With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the same packages. A plain `uv sync` leaves out the physics packages: the other five tools work, `assemble_and_collide` says what is missing, and its tests are skipped.
+With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the same packages. A plain `uv sync` leaves out the physics packages: the other six tools work, `assemble_and_collide` says what is missing, and its tests are skipped.
 
 | Variable | Default | Used for |
 |---|---|---|
@@ -123,11 +124,27 @@ For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_
 - **Exact weight.** The hub with battery, motors and Color Sensor use BrickLink catalogue weights; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
 - **Cables.** They are in the drawings but not in the collision check. Render the robot and look: LDraw draws them in one fixed shape, and a motor needs room for its cable to turn.
 
+## Starter program
+
+```python
+generate_pybricks_stub(design="/full/path/outputs/rover.ldr", port_map={"color_sensor": "D"}, attachment_limit_deg=120)
+```
+
+The program beeps, prints each sensor once and drives 30 cm forward. It is written to `outputs/<output_filename>` and replaces an older file with that name.
+
+- **Hubs:** SPIKE Prime, Robot Inventor and MINDSTORMS EV3, with the [Pybricks](https://pybricks.com) firmware. It does not run with LEGO's own software.
+- **Input:** a drawing from `assemble_and_collide`, or a Turtle design. The wheel size, wheel distance and gears are read from it. A Turtle design has no positions, so it needs `axle_track_mm`.
+- **Ports:** drive motors get B and C, other motors and sensors the first free port that fits. Use `port_map` to match your cables.
+- **Safety:** the robot drives at 200 mm/s at most. Attachment motors do not move by themselves; `move_to()` keeps them within `attachment_limit_deg` of where they start and lets go when they are stuck. For `RackPinionLift` use at most 120: turning it further breaks the lift.
+- **First run:** hold the robot with its wheels off the ground. If it spins on the spot, change the direction of one motor, as the comment in the program says.
+
+The tests run every program against a stand-in for Pybricks. That shows the program is valid, not that a robot drives well.
+
 ## Register with Claude Code
 
 ### Standalone (this repo cloned on its own)
 
-These `uv` commands register the server without `assemble_and_collide`'s physics packages. For all six tools, use the Python environment from [Setup](#setup) as in the multi-repo example below.
+These `uv` commands register the server without `assemble_and_collide`'s physics packages. For all seven tools, use the Python environment from [Setup](#setup) as in the multi-repo example below.
 
 From the root of this repo, with the [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed and a `lego-robotics-kg` checkout somewhere on disk:
 

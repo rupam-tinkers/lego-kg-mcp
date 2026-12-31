@@ -115,7 +115,7 @@ def test_server_exposes_six_documented_tools():
             return await client.list_tools()
     tools = {t.name: t for t in asyncio.run(run())}
     assert set(tools) == {"load_inventory", "query_kg_sparql", "validate_design_shacl", "list_remaining_parts",
-                          "list_subassemblies", "assemble_and_collide"}
+                          "list_subassemblies", "assemble_and_collide", "generate_pybricks_stub"}
     for tool in tools.values():
         assert tool.description and "Args:" not in tool.description.splitlines()[0]
         assert all(p.get("description") for p in tool.input_schema.get("properties", {}).values())
