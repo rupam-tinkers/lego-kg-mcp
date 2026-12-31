@@ -19,6 +19,7 @@ Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics design
 - `examples/` — saved agent runs: `shacl_repair_demo/` (SHACL repair) and `closed_loop_demo/` (assemble, render, critique). They are records of real tool output; do not edit the reports by hand.
 - `fastmcp.json` — FastMCP run/install config (stdio, uv project environment).
 - `tests/test_mcp_server.py` — in-memory `fastmcp.Client` tests for the KG tools; `tests/test_inventory.py` — modes and parts files; `tests/test_assembler.py` — library, assembly and stdio tests; `tests/test_starter_code.py` — runs generated programs against a stand-in for Pybricks.
+- `tests/eval_suite.py` — requests with a design and the verdict the checks must give; `tests/eval_baseline.json` is the saved result. A new SHACL rule needs a case here (`tests/test_eval_suite.py` checks this). Never update the baseline to hide a changed verdict; say in the PR why it changed.
 - The KG checkout is `$LEGO_KG_DIR`, defaulting to the sibling `../lego-robotics-kg` (resolved from `server.py`, not the working directory). Never copy KG files into this repo.
 - The module library is `$LEGO_SUBASSEMBLIES_DIR`, defaulting to the sibling `../lego-subassemblies-ldr`. Read it only through `ports.json` and the `.ldr` files, never import its Python, and never modify it.
 

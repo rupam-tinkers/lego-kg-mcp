@@ -140,6 +140,12 @@ The program beeps, prints each sensor once and drives 30 cm forward. It is writt
 
 The tests run every program against a stand-in for Pybricks. That shows the program is valid, not that a robot drives well.
 
+## Test suite for the checks
+
+`python tests/eval_suite.py` runs 23 requests through the server: 15 for SPIKE Prime, 8 for the EV3 set, combined sets, loose parts and unlimited mode. Each has a design that an agent could answer it with, and the verdict it must get, such as a third medium motor (not enough stock) or a grabber too high in front (tips over). It prints a table and writes `outputs/eval_report.json`.
+
+`pytest` compares every case with `tests/eval_baseline.json`. After a wanted change, save a new baseline with `--update-baseline`. No language model is asked, so the suite measures the checks and not how well an agent designs.
+
 ## Register with Claude Code
 
 ### Standalone (this repo cloned on its own)
