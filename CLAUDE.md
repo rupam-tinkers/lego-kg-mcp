@@ -1,22 +1,24 @@
 # CLAUDE.md — lego-kg-mcp
 
 ## Repository Purpose
-Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics designs in the **lego-robotics-kg** semantic layer: LEGO Technic sets (SPIKE Prime `45678-1`, MINDSTORMS EV3 `31313-1`) modelled as modular robotics hardware. It is read-only over that repo's Turtle files and over the **lego-subassemblies-ldr** module library, and exposes six tools:
+Standalone FastMCP server (`server.py`, stdio) that grounds LEGO robotics designs in the **lego-robotics-kg** semantic layer: LEGO Technic sets (SPIKE Prime `45678-1`, MINDSTORMS EV3 `31313-1`) modelled as modular robotics hardware. It is read-only over that repo's Turtle files and over the **lego-subassemblies-ldr** module library, and exposes seven tools:
 - `load_inventory` — chooses the parts: `single_kit`, `custom_inventory` (sets, a parts file, loose parts) or `unlimited`. Until it is called, the tools that need parts answer `NoInventoryChosen` or an error that tells the agent to ask the user. Never add a default set.
 - `query_kg_sparql` — SELECT/ASK over `ontology/robotics_ontology.ttl` + the chosen inventory.
 - `validate_design_shacl` — pySHACL validation of a candidate `:RobotDesign` against `ontology/constraints.shacl.ttl`, returning structured violations.
 - `list_remaining_parts` — the chosen inventory, optionally net of a candidate design.
 - `list_subassemblies` — the library's modules, part counts and attachment ports from `ports.json`, and whether the chosen parts can build each.
 - `assemble_and_collide` — mates modules by port, runs whole-robot SHACL, BrickNet collision and PyBullet gravity checks, and writes `outputs/<name>.ldr` plus a BrickLink Studio copy in `outputs/StudioCompatible/` and a cable-free `outputs/<name>_simstudio.ldr` for SimStudio's physics (needs the LDraw library, `$LDRAW_DIR`, default `~/.ldraw`).
+- `generate_pybricks_stub` — a first Pybricks program for a finished robot (`.ldr` or Turtle), written to `outputs/`.
 
 ## Layout & Knowledge Graph Location
 - `server.py` — FastMCP server: all tools, RDF and file access. Loads the ontology, shapes and every `data/*.ttl` kit once at startup and fails with a clear error if one it needs is missing. `ACTIVE` is the chosen inventory plus the ontology, or `None` before the first choice; only `load_inventory` replaces it.
 - `inventory.py` — the catalogue of all kits, the three modes, the parts-file readers, and `SAME_PART` (versions of one part that do the same job; never put pins with and without friction together). Kit graphs are never changed: a combined inventory is a new graph in `urn:lego-kg-mcp:inventory#`.
-- `assembler.py` — port-mating math, LDraw read/write, collisions, joint graph and gravity check. No RDF. Needs `bricknet` + `brickagent`; `server.py` sets `assembler = None` without them and the other five tools keep working.
-- `outputs/` — generated robots (git-ignored).
+- `assembler.py` — port-mating math, LDraw read/write, collisions, joint graph and gravity check. No RDF. Needs `bricknet` + `brickagent`; `server.py` sets `assembler = None` without them and the other six tools keep working.
+- `starter_code.py` — hub, sensor and wheel tables, port choice and program text for `generate_pybricks_stub`. No RDF. A new hub needs an entry in `HUBS`, `SENSORS` and, for wheels whose name gives no tyre size, `WHEEL_DIAMETER_MM`. Attachment motors must keep their angle limit and stall stop.
+- `outputs/` — generated robots and programs (git-ignored).
 - `examples/` — saved agent runs: `shacl_repair_demo/` (SHACL repair) and `closed_loop_demo/` (assemble, render, critique). They are records of real tool output; do not edit the reports by hand.
 - `fastmcp.json` — FastMCP run/install config (stdio, uv project environment).
-- `tests/test_mcp_server.py` — in-memory `fastmcp.Client` tests for the KG tools; `tests/test_inventory.py` — modes and parts files; `tests/test_assembler.py` — library, assembly and stdio tests.
+- `tests/test_mcp_server.py` — in-memory `fastmcp.Client` tests for the KG tools; `tests/test_inventory.py` — modes and parts files; `tests/test_assembler.py` — library, assembly and stdio tests; `tests/test_starter_code.py` — runs generated programs against a stand-in for Pybricks.
 - The KG checkout is `$LEGO_KG_DIR`, defaulting to the sibling `../lego-robotics-kg` (resolved from `server.py`, not the working directory). Never copy KG files into this repo.
 - The module library is `$LEGO_SUBASSEMBLIES_DIR`, defaulting to the sibling `../lego-subassemblies-ldr`. Read it only through `ports.json` and the `.ldr` files, never import its Python, and never modify it.
 
