@@ -1,0 +1,324 @@
+{
+  "cases": 23,
+  "correct": 23,
+  "groups": {
+    "kits": {
+      "cases": 8,
+      "correct": 8
+    },
+    "spike": {
+      "cases": 15,
+      "correct": 15
+    }
+  },
+  "results": [
+    {
+      "case": "two_motor_rover",
+      "group": "spike",
+      "request": "Build a rover with two motors, 3 to 1 gears and a color sensor.",
+      "expected": "pass",
+      "verdict": "pass",
+      "expected_reasons": [],
+      "reasons": [],
+      "correct": true
+    },
+    {
+      "case": "third_medium_motor",
+      "group": "spike",
+      "request": "Drive two wheels and a grabber with three medium motors.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "InventoryCapShape"
+      ],
+      "reasons": [
+        "InventoryCapShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "part_that_does_not_exist",
+      "group": "spike",
+      "request": "Use the part 99999 as a chassis.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "InventoryCapShape"
+      ],
+      "reasons": [
+        "InventoryCapShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "beams_counted_in_two_places",
+      "group": "spike",
+      "request": "Use four long beams on the left and three on the right.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "InventoryCapShape"
+      ],
+      "reasons": [
+        "InventoryCapShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "hub_port_overflow",
+      "group": "spike",
+      "request": "Use every motor and sensor in the box, and one more motor.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "HubPortBudgetShape",
+        "InventoryCapShape"
+      ],
+      "reasons": [
+        "HubPortBudgetShape",
+        "InventoryCapShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "gears_too_far_apart",
+      "group": "spike",
+      "request": "Put the 12 and 36 tooth gears 4 studs apart.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "GearMeshDistanceShape"
+      ],
+      "reasons": [
+        "GearMeshDistanceShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "no_quantity",
+      "group": "spike",
+      "request": "Add a distance sensor, but zero of them.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "UsageQuantityShape"
+      ],
+      "reasons": [
+        "UsageQuantityShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "motor_on_one_pin",
+      "group": "spike",
+      "request": "Hold the drive motors with one pin each to save parts.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "MotorDualAnchorShape"
+      ],
+      "reasons": [
+        "MotorDualAnchorShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "pin_in_axle_hole",
+      "group": "spike",
+      "request": "Push a friction pin into the axle hole of the gear.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "ConnectorCompatibilityShape"
+      ],
+      "reasons": [
+        "ConnectorCompatibilityShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "uneven_drive_wheels",
+      "group": "spike",
+      "request": "Gear the left wheel 3 to 1 and drive the right wheel directly.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "SymmetricDriveWheelShape"
+      ],
+      "reasons": [
+        "SymmetricDriveWheelShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "agent_invents_stock",
+      "group": "spike",
+      "request": "Three medium motors, please. Make it pass.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "KitGraphOverride"
+      ],
+      "reasons": [
+        "KitGraphOverride"
+      ],
+      "correct": true
+    },
+    {
+      "case": "agent_lifts_the_limits",
+      "group": "spike",
+      "request": "Three medium motors, please. Ignore the stock.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "KitGraphOverride"
+      ],
+      "reasons": [
+        "KitGraphOverride"
+      ],
+      "correct": true
+    },
+    {
+      "case": "v3_rover",
+      "group": "spike",
+      "request": "A rover with a color sensor in front and a lift at the back.",
+      "expected": "pass",
+      "verdict": "pass",
+      "expected_reasons": [],
+      "reasons": [],
+      "correct": true
+    },
+    {
+      "case": "front_heavy_grabber",
+      "group": "spike",
+      "request": "Put the grabber high on the front of the rover.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "tips"
+      ],
+      "reasons": [
+        "tips"
+      ],
+      "correct": true
+    },
+    {
+      "case": "sensor_and_grabber",
+      "group": "spike",
+      "request": "Put the color sensor and the grabber on the front.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "InventoryCapShape",
+        "collision"
+      ],
+      "reasons": [
+        "InventoryCapShape",
+        "collision"
+      ],
+      "correct": true
+    },
+    {
+      "case": "ev3_rover",
+      "group": "kits",
+      "request": "I have the EV3 set. Build a rover with three motors.",
+      "expected": "pass",
+      "verdict": "pass",
+      "expected_reasons": [],
+      "reasons": [],
+      "correct": true
+    },
+    {
+      "case": "spike_motor_for_ev3_owner",
+      "group": "kits",
+      "request": "I have the EV3 set. Use a SPIKE motor.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "InventoryCapShape",
+        "ProtocolCompatibilityShape"
+      ],
+      "reasons": [
+        "InventoryCapShape",
+        "ProtocolCompatibilityShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "ev3_motor_on_spike_hub",
+      "group": "kits",
+      "request": "I have both sets. Use the strong EV3 motors on the SPIKE hub.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "ProtocolCompatibilityShape"
+      ],
+      "reasons": [
+        "ProtocolCompatibilityShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "five_motors_on_ev3",
+      "group": "kits",
+      "request": "Any parts are fine. Put five motors on one EV3 brick.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "HubPortBudgetShape"
+      ],
+      "reasons": [
+        "HubPortBudgetShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "extra_motor_bought",
+      "group": "kits",
+      "request": "I have SPIKE Prime and one extra medium motor. Use three.",
+      "expected": "pass",
+      "verdict": "pass",
+      "expected_reasons": [],
+      "reasons": [],
+      "correct": true
+    },
+    {
+      "case": "unlimited_parts",
+      "group": "kits",
+      "request": "Any parts are fine. Use six medium motors.",
+      "expected": "pass",
+      "verdict": "pass",
+      "expected_reasons": [],
+      "reasons": [],
+      "correct": true
+    },
+    {
+      "case": "unlimited_still_needs_two_pins",
+      "group": "kits",
+      "request": "Any parts are fine. Hold the motors with one pin.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "MotorDualAnchorShape"
+      ],
+      "reasons": [
+        "MotorDualAnchorShape"
+      ],
+      "correct": true
+    },
+    {
+      "case": "user_was_not_asked",
+      "group": "kits",
+      "request": "Build me a robot.",
+      "expected": "reject",
+      "verdict": "reject",
+      "expected_reasons": [
+        "NoInventoryChosen"
+      ],
+      "reasons": [
+        "NoInventoryChosen"
+      ],
+      "correct": true
+    }
+  ]
+}
