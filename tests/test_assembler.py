@@ -259,10 +259,8 @@ def test_over_allocated_kit_is_rejected_by_shacl():
     assert "part_32316) is used 7 times but the SPIKE Prime 45678-1 kit provides 5" in messages
 
 
-@pytest.fixture
-def choose_inventory():
-    yield lambda **arguments: call("load_inventory", **arguments)
-    call("load_inventory", mode="single_kit", kit_ids=["45678-1"])
+def choose_inventory(**arguments) -> dict:
+    return call("load_inventory", **arguments)
 
 
 @needs_physics
@@ -271,7 +269,7 @@ def choose_inventory():
     {"mode": "custom_inventory", "kit_ids": ["45678-1", "31313-1"]},
     {"mode": "unlimited"},
 ], ids=["loose-parts", "two-sets", "unlimited"])
-def test_more_parts_lift_only_the_stock_limit(choose_inventory, inventory):
+def test_more_parts_lift_only_the_stock_limit(inventory):
     """The robot above has enough parts now, but its modules still collide."""
     name = choose_inventory(**inventory)["inventory"]["name"]
     result = assemble(SENSOR_FRONT, GRABBER_FRONT)
@@ -281,7 +279,7 @@ def test_more_parts_lift_only_the_stock_limit(choose_inventory, inventory):
 
 
 @needs_physics
-def test_missing_parts_are_named_for_another_set(choose_inventory):
+def test_missing_parts_are_named_for_another_set():
     choose_inventory(mode="single_kit", kit_ids=["31313-1"])
     result = assemble(SENSOR_FRONT)
     assert result["ok"] is False and "lrsh:InventoryCapShape" in shapes(result)
@@ -290,7 +288,7 @@ def test_missing_parts_are_named_for_another_set(choose_inventory):
 
 
 @needs_physics
-def test_no_connecting_pin_in_the_inventory(choose_inventory):
+def test_no_connecting_pin_in_the_inventory():
     choose_inventory(mode="custom_inventory", extra_parts={"32316": 1})
     result = assemble(SENSOR_FRONT)
     assert result["ok"] is False and "no two-stud friction pin" in result["problems"][0]
@@ -382,6 +380,7 @@ def test_assembly_over_stdio():
         transport = StdioTransport(sys.executable, [str(ROOT / "server.py")], env={
             "LEGO_KG_DIR": str(server.KG.kg_dir), "LEGO_SUBASSEMBLIES_DIR": str(server.LEGO_SUBASSEMBLIES_DIR)})
         async with Client(transport, timeout=120) as client:
+            await client.call_tool("load_inventory", {"mode": "single_kit", "kit_ids": ["45678-1"]})
             listed = (await client.call_tool("list_subassemblies", {})).data
             built = (await client.call_tool("assemble_and_collide", {
                 "base_module": BASE, "attachments": [SENSOR_FRONT, LIFT_REAR], "output_filename": name})).data

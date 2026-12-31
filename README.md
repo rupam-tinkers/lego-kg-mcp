@@ -12,8 +12,8 @@ It lets an LLM ground a robot design in real parts and real physics: look parts 
 | `query_kg_sparql(sparql_query)` | Read-only SPARQL 1.1 `SELECT` / `ASK` over the ontology + chosen parts. Default prefixes are added when missing; updates, `SERVICE`, `CONSTRUCT` and `DESCRIBE` are rejected. | `{ok, type, variables, row_count, rows}` or `{ok: false, error}` |
 | `validate_design_shacl(candidate_turtle)` | Validates a Turtle `lr:RobotDesign` with pySHACL against `constraints.shacl.ttl`: stock, hub ports and plugs, connector/socket families, gear-mesh centre distance, two-point motor mounts, symmetric drive wheels. | `{conforms, violation_count, violations: [{source_shape, focus_node, result_path, value_node, message}], report_text}` |
 | `list_remaining_parts(candidate_turtle="", category=None)` | The chosen parts with `in_kit` / `used` / `remaining` per part, over-allocation flags, and an optional robotics-class filter (`Motor`, `Sensor`, `Transmission`, `KinematicLink`, `JointConnector`, …). | `{total_unique_parts, category, parts, over_allocated_parts, unknown_parts, totals}` |
-| `list_subassemblies()` | The pre-built modules with their `.ldr` paths, part counts and attachment ports. | `{ok, library_dir, count, subassemblies: [{name, title, ldr_path, part_count, unique_parts, port_count, ports}]}` |
-| `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, simstudio_ldr_path, connections, problems, warnings}` |
+| `list_subassemblies()` | The pre-built modules with their `.ldr` paths, part counts and attachment ports, and whether your parts can build them. | `{ok, library_dir, count, subassemblies: [{name, title, ldr_path, part_count, unique_parts, port_count, ports, buildable, missing_parts, other_versions}], inventory, note}` |
+| `assemble_and_collide(base_module, attachments, output_filename="assembled_robot.ldr", run_gravity_check=True)` | Mates modules port to port, then checks SHACL rules, part collisions and stability, and writes a multi-step `.ldr`. See [Assembling a robot](#assembling-a-robot). | `{ok, shacl, collision_count, collisions, stability, ldr_path, studio_ldr_path, simstudio_ldr_path, connections, problems, warnings, other_versions}` |
 
 Bad input comes back as data, not exceptions: SPARQL errors as `ok: false`, Turtle errors as a `TurtleSyntaxError` violation, a design with no `lr:RobotDesign` as `MissingRobotDesign`, a design that tries to assert kit facts (e.g. its own `lr:inKitQuantity` or hub ports) or lift the stock limits (`lr:inventoryMode`) as `KitGraphOverride`, and an assembly request with an unknown module, port or file name as `AssemblyRequestError`.
 
@@ -21,7 +21,7 @@ Every answer about a design has an `inventory` field that says which parts it wa
 
 ## Choosing your parts
 
-Tell the agent which LEGO sets you have, and it calls `load_inventory`:
+The agent asks which LEGO sets you have before it designs anything, and calls `load_inventory`:
 
 | You have | Call |
 |---|---|
@@ -34,10 +34,11 @@ Tell the agent which LEGO sets you have, and it calls `load_inventory`:
 - **Parts lists** can be a Rebrickable `.csv`, a BrickLink `.xml`, an LDraw `.ldr` or `.mpd`, or a BrickLink Studio `.io` file without a password. Colours are added together.
 - **Same part in two sets:** the stock is added up, and `lrdata:part_<num>` stands for both.
 - **Unknown parts** come back in `unrecognised_parts`. Only parts of a set in `lego-robotics-kg/data/` are known, so designs cannot use the others.
+- **Another set:** run `uv run python etl/build_kg.py --kit <number> --download` in `lego-robotics-kg`, then restart the server.
 - **Unlimited** lifts the quantities only. Ports, plugs, gears and motor mounts are still checked.
-- **Start value:** SPIKE Prime 45678-1. The choice lasts until the next call or a server restart, and a server has one choice at a time.
-
-The pre-built modules use SPIKE Prime parts. With another set, `assemble_and_collide` says which parts are missing.
+- **Nothing is assumed:** until a choice is made, the other tools answer that the agent has to ask you. The choice lasts until the next call or a server restart, and a server has one choice at a time.
+- **Older and newer versions** of a part that do the same job count as one part, for example the friction pins 61332 and 2780. Pins with and without friction do not. `other_versions` says where a drawing shows a different version than you have.
+- **Modules:** `list_subassemblies` says which pre-built modules your parts can build, and what is missing for the others. They were made from SPIKE Prime parts, so the EV3 set alone can build only the gearbox.
 
 ## Setup
 
@@ -66,7 +67,7 @@ With [uv](https://docs.astral.sh/uv/), `uv sync --extra assembly` installs the s
 | `LEGO_SUBASSEMBLIES_DIR` | `../lego-subassemblies-ldr` | `ports.json` and module files, read on every call |
 | `LDRAW_DIR` | `~/.ldraw` | LDraw parts library (the folder with `parts/`), for the SimStudio copies. Without it, `simstudio_ldr_path` is null |
 
-Both defaults are relative to `server.py`, so the MCP client's working directory does not matter. The server reads `ontology/robotics_ontology.ttl`, `ontology/constraints.shacl.ttl` and every kit file in `data/` from `$LEGO_KG_DIR`. It refuses to start without the ontology, the shapes or the SPIKE Prime file.
+Both defaults are relative to `server.py`, so the MCP client's working directory does not matter. The server reads `ontology/robotics_ontology.ttl`, `ontology/constraints.shacl.ttl` and every kit file in `data/` from `$LEGO_KG_DIR`. It refuses to start without the ontology, the shapes or any kit file.
 
 ## Running
 
@@ -74,8 +75,7 @@ Both defaults are relative to `server.py`, so the MCP client's working directory
 uv run python server.py                 # stdio
 uv run fastmcp run fastmcp.json         # same, via the FastMCP config
 uv run fastmcp list server.py           # list tools over stdio
-uv run fastmcp call server.py query_kg_sparql \
-  sparql_query='SELECT ?g ?t WHERE { ?g lr:hasToothCount ?t }'
+uv run fastmcp call server.py load_inventory    # sets with data
 ```
 
 ## Assembling a robot

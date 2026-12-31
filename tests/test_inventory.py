@@ -19,12 +19,6 @@ SPIKE_HUB, SPIKE_MOTOR, SPIKE_SENSOR = "s:part_45601", "s:part_54696", "s:part_3
 EV3_HUB, EV3_MOTOR, EV3_SENSOR = "e:part_95646c01", "e:part_95658", "e:part_95648"
 
 
-@pytest.fixture(autouse=True)
-def spike_prime_again():
-    yield
-    call("load_inventory", mode="single_kit", kit_ids=["45678-1"])
-
-
 def design(*parts: tuple[str, int], anchors: int = 2) -> str:
     return HEADER + "".join(
         f"d:bot lr:hasPartUsage d:u{i} ; lr:hasMotorMount d:m{i} .\n"
@@ -60,6 +54,35 @@ def test_without_a_mode_the_inventory_is_only_shown():
     assert kits["31313-1"] == ("MINDSTORMS EV3 31313-1", 101, 601)
 
 
+@pytest.mark.parametrize("tool, arguments", [
+    ("query_kg_sparql", {"sparql_query": "ASK { ?s ?p ?o }"}),
+    ("validate_design_shacl", {"candidate_turtle": VALID_TWO_MOTOR_DESIGN}),
+    ("list_remaining_parts", {}),
+    ("assemble_and_collide", {"base_module": "DriveBase_2Wheel", "attachments": []}),
+])
+def test_tools_ask_for_the_sets_first(monkeypatch, tool, arguments):
+    monkeypatch.setattr(server, "ACTIVE", None)
+    result = call(tool, **arguments)
+    if tool == "assemble_and_collide" and server.assembler is None:
+        pytest.skip("bricknet / brickagent not installed")
+    assert not result.get("ok") and not result.get("conforms") and not result.get("parts")
+    text = str(result)
+    assert "ask the user which LEGO set or sets they have" in text and "load_inventory" in text
+    assert "SPIKE Prime 45678-1" in text and "MINDSTORMS EV3 31313-1" in text
+    if tool == "validate_design_shacl":
+        assert result["violations"][0]["source_shape"] == "NoInventoryChosen"
+
+
+def test_nothing_is_chosen_at_the_start(monkeypatch):
+    monkeypatch.setattr(server, "ACTIVE", None)
+    result = call("load_inventory")
+    assert result["ok"] and result["inventory"] is None and len(result["available_kits"]) >= 2
+    modules = call("list_subassemblies")
+    assert modules["ok"] and "ask the user" in modules["note"]
+    assert {m["buildable"] for m in modules["subassemblies"]} == {None}
+    assert "ask the user" in server.mcp.instructions
+
+
 @pytest.mark.parametrize("arguments, text", [
     ({"mode": "everything"}, "Unknown mode"),
     ({"kit_ids": ["31313-1"]}, "Give a mode too"),
@@ -67,6 +90,7 @@ def test_without_a_mode_the_inventory_is_only_shown():
     ({"mode": "single_kit", "kit_ids": ["45678-1", "31313-1"]}, "exactly one"),
     ({"mode": "single_kit", "kit_ids": ["45678-1"], "extra_parts": {"32316": 1}}, "no loose parts"),
     ({"mode": "single_kit", "kit_ids": ["99999-1"]}, "31313-1 (MINDSTORMS EV3 31313-1)"),
+    ({"mode": "single_kit", "kit_ids": ["99999-1"]}, "--kit <number> --download"),
     ({"mode": "custom_inventory"}, "needs at least one"),
     ({"mode": "custom_inventory", "extra_parts": {"32316": 0}}, "whole number of 1 or more"),
     ({"mode": "custom_inventory", "extra_parts": {"nonsense": 1}}, "None of the parts are known: nonsense"),
@@ -154,6 +178,67 @@ def test_extra_parts_add_to_the_stock():
     assert result["unrecognised_parts"] == {"999999": 3}
     assert check(("s:part_32278", 8)) == {}
     assert "SPIKE Prime 45678-1 + extra parts kit provides 8" in check(("s:part_32278", 9))[STOCK][0]
+
+
+# --- versions of the same part ------------------------------------------------------
+
+def test_versions_of_a_part_share_the_stock():
+    """SPIKE Prime has 92 friction pins 61332, the EV3 set 95 of the version 2780."""
+    load("single_kit", "31313-1")
+    assert check(("s:part_61332", 95)) == {}
+    assert set(check(("s:part_61332", 90), ("e:part_2780", 6))) == {STOCK}
+    load("custom_inventory", "45678-1", "31313-1")
+    assert check(("s:part_61332", 187)) == {} and check(("s:part_61332", 92), ("e:part_2780", 95)) == {}
+    assert set(check(("e:part_2780", 188))) == {STOCK}
+    pins = [p for p in call("list_remaining_parts", category="FrictionPin")["parts"] if "part_2780" in p["uri"]]
+    assert pins == []  # Listed once, as 61332.
+
+
+def test_pins_without_friction_are_not_the_same_part():
+    load("single_kit", "31313-1")
+    assert set(check(("e:part_2780", 95), ("e:part_3673", 5))) == {STOCK}
+    assert check(("e:part_2780", 95), ("e:part_3673", 4)) == {}
+
+
+def test_an_older_version_in_a_parts_list_is_recognised():
+    result = load("custom_inventory", extra_parts={"4459": 10, "3648a": 1})
+    assert result["unrecognised_parts"] == {}
+    assert check(("e:part_2780", 10), ("e:part_3648b", 1)) == {}
+
+
+# --- which modules can be built -----------------------------------------------------
+
+def modules() -> dict[str, dict]:
+    return {m["name"]: m for m in call("list_subassemblies")["subassemblies"]}
+
+
+def test_spike_prime_builds_every_module():
+    assert all(m["buildable"] and not m["missing_parts"] and not m["other_versions"] for m in modules().values())
+
+
+def test_ev3_builds_only_the_gearbox():
+    """Counted by hand from the module files and the 31313-1 parts list."""
+    load("single_kit", "31313-1")
+    found = modules()
+    short = {name: {p["part"]: (p["needed"], p["available"]) for p in m["missing_parts"]} for name, m in found.items()}
+    assert short == {
+        "ColorSensorMount": {"37308": (1, 0), "14720": (1, 0)},
+        "DriveBase_2Wheel": {"54696": (2, 0), "39370": (1, 0), "52629": (1, 0), "39794": (1, 0),
+                             "45601": (1, 0), "39367pat0001": (2, 0)},
+        "GearBox_3to1": {},
+        # The EV3 set has the 3749 axle pin only with friction (43093).
+        "RackPinionLift": {"54675": (1, 0), "23948": (2, 0), "39793": (2, 0), "64781": (1, 0), "3749": (1, 0)},
+        "SimpleGrabber": {"54675": (1, 0), "14720": (1, 0), "46372": (2, 0)},
+    }
+    assert [name for name, m in found.items() if m["buildable"]] == ["GearBox_3to1"]
+    assert {v["drawn"]: v["use"] for v in found["ColorSensorMount"]["other_versions"]} == {"61332": "2780"}
+
+
+def test_loose_parts_can_make_a_module_buildable():
+    load("custom_inventory", "31313-1", extra_parts={"37308": 1, "14720": 1})
+    assert modules()["ColorSensorMount"]["buildable"] is True
+    load("unlimited")
+    assert all(m["buildable"] for m in modules().values())
 
 
 # --- unlimited ----------------------------------------------------------------------
