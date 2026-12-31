@@ -41,8 +41,8 @@ Prefixes (auto-injected into SPARQL and candidate Turtle when undeclared): `lr:`
 6. **Schema changes belong upstream:** ontology/SHACL edits go to lego-robotics-kg (additive only), then re-run this repo's tests.
 7. **`Pin` ports are holes:** two mated `Pin` ports need a connecting pin. `place_modules` adds one per mated pair, chosen from the KG, and it counts against the kit. Ports that line up are mated automatically.
 8. **`ok` means every check passed:** anything that makes a robot unbuildable goes in `problems`; advice goes in `warnings`. Unchecked is `None`, never `0` or `True`.
-9. **Collider and mass tables:** `COLLIDER_BODY` maps kit parts whose LDraw file includes a cable to BrickNet's rigid body, and `MASS_GRAMS` gives real weights for electronics, which BrickNet models as hollow shells. A new motor, sensor or hub in the library needs an entry in both where it applies.
-10. **Verified robot:** `DriveBase_2Wheel` + `ColorSensorMount` (front) + `RackPinionLift` (rear) passes everything. `ColorSensorMount` + `SimpleGrabber` exceeds the kit and collides.
+9. **Collider and mass tables:** `COLLIDER_BODY` maps kit parts whose LDraw file includes a cable to BrickNet's rigid body, and `MASS_GRAMS` gives real weights for electronics, which BrickNet models as hollow shells. A new motor, sensor or hub in the library needs an entry in both where it applies, and a motor whose output has pin holes one in `on_output_hub`.
+10. **Verified robot:** `DriveBase_2Wheel` + `ColorSensorMount` (front) + `RackPinionLift` (rear) passes everything. `ColorSensorMount` + `SimpleGrabber` exceeds the kit and collides. For EV3: `EV3_DriveBase` + `EV3_ArmLift` (rear) + `EV3_ColorSensorMount` (front).
 11. **Look at the render before calling a robot done:** cables are not collision-checked. Prefer `rear_hub_upper_*` for the lift, which leaves 3 studs for its motor cable.
 
 ## Common Commands
