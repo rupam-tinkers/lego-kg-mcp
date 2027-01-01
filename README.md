@@ -115,7 +115,7 @@ With the current library, on `DriveBase_2Wheel`:
 | `SimpleGrabber` on `front_hub_upper_*`, or `RackPinionLift` on `front_hub_lower_*` | Tips forward: the centre of mass is up to 2 LDU past the wheels |
 | `SimpleGrabber` `rear_lower_*` on `front_hub_middle_*` | Passes: the grabber rests on the ground |
 
-For the EV3 set, on `EV3_DriveBase`: `EV3_ArmLift` (`rear_right` on `rear_left`) and `EV3_ColorSensorMount` (`rear_left` on `front_lower_left`) together pass every check.
+For the EV3 set, on `EV3_DriveBase`: `EV3_ArmLift` (`rear_right` on `rear_left`) and `EV3_ColorSensorMount` (`rear_left` on `front_lower_left`) together pass every check. This rover was [built with real bricks](https://rupam-tinkers.github.io/lego-robotics-ai/story.html#ev3-build) and went together as designed. It has not run a program yet.
 
 For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_critique_log.md): a rover rejected by the checks, fixed, then improved after looking at a Blender render.
 
@@ -124,7 +124,7 @@ For a full example, see the [closed-loop demo](examples/closed_loop_demo/visual_
 - **Joint strength.** Joined parts count as one rigid body, so the gravity check finds tipping and loose parts, not joints that would bend or pull out.
 - **Motion.** Modules are checked in the pose they are drawn in, not over the stroke of a lift or grabber, and not while driving or carrying a load.
 - **Exact weight.** The hubs, motors and Color Sensors use BrickLink catalogue weights, with six AA batteries in the EV3 Brick; other parts are estimated from their volume. Treat a margin under 10 LDU as undecided.
-- **Cables.** They are in the drawings but not in the collision check. Render the robot and look: LDraw draws them in one fixed shape, and a motor needs room for its cable to turn.
+- **Cables.** They are in the drawings but not in the collision check. Render the robot and look: LDraw draws them in one fixed shape, and a motor needs room for its cable to turn. The EV3 modules have no cables drawn at all. On the real EV3 rover, the builder had to keep the motor cables clear of the arm by hand.
 
 ## Starter program
 
